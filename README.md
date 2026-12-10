@@ -109,7 +109,7 @@ LoRA trên `Qwen/Qwen2.5-Math-1.5B`, học lời giải của R1 trong tập chu
 | Epoch | 2 |
 | Lô | 4 × gradient accumulation 4 = 16, tức 300 bước cập nhật |
 | Độ dài tối đa | 1.024 token |
-| Độ chính xác số | fp16 (autocast) trên T4 |
+| Độ chính xác số & bộ nhớ | Trọng số nền `fp16` + LoRA `fp32` (autocast) + `gradient_checkpointing: true` trên T4 |
 
 Cấu hình đầy đủ: [`configs/sft.yaml`](configs/sft.yaml). Tham số nào cũng ghi đè được bằng dòng lệnh.
 
@@ -127,8 +127,9 @@ python src/sft/train_sft.py --config configs/sft.yaml --hub_repo <hf-user>/qwen2
 
 Đầu ra trong `output_dir`: `adapter/`, `train_log.csv` (loss theo bước), `run_info.json` (cấu hình, commit, giờ GPU, VRAM đỉnh), `preview.json` (vài câu sinh thử). Sau mỗi epoch, adapter được lưu và đẩy lên Hub, nên đánh giá được cả bản epoch 1 qua lịch sử commit.
 
-- Adapter: _cập nhật sau khi chạy chính_
-- Thời gian chạy: _cập nhật từ `run_info.json`_
+- **Adapter:** [`m1nhch1nh/qwen2.5-math-1.5b-sft-r1`](https://huggingface.co/m1nhch1nh/qwen2.5-math-1.5b-sft-r1) (epoch 1: commit `1d94f99`, epoch 2: commit `1d61a1c`)
+- **Thời gian chạy:** 4.019 giây (~67 phút, **1.12 giờ GPU** trên 1× Tesla T4), VRAM đỉnh **11.25 GB**
+- **Đường loss:** `1.0669` (bước 10) → `0.5878` (epoch 1) → `0.5487` (epoch 2); log và ghi chú gốc ở [`results/e3/`](results/e3/)
 
 ## Kết quả
 
@@ -140,7 +141,7 @@ _Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GR
 | DeepSeek-R1-Distill-Qwen-1.5B | | | | | | | |
 | GRPO (E2) | | | | | | | |
 | GRPO không format (E2) | | | | | | | |
-| SFT (E3) | | | | | | | |
+| SFT (E3) | | | | | | | 1.12 |
 
 ## Demo
 
@@ -162,3 +163,4 @@ _Notebook chạy một câu hỏi qua các mô hình và hiển thị phản h�
   year    = {2025}
 }
 ```
+
