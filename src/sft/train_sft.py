@@ -110,13 +110,20 @@ def main():
     gen = torch.Generator().manual_seed(cfg["seed"])
     loader = DataLoader(examples, batch_size=cfg["batch_size"], shuffle=True, collate_fn=collate, generator=gen)
 
-    model = AutoModelForCausalLM.from_pretrained(cfg["model_name"], torch_dtype=torch.float32)
+    use_amp = bool(cfg.get("fp16")) and device == "cuda"
+    # Trọng số nền bị đóng băng nên nạp ở fp16 cho nhẹ (1.5B: 3 GB thay vì 6 GB); LoRA vẫn giữ fp32
+    base_dtype = torch.float16 if use_amp else torch.float32
+    model = AutoModelForCausalLM.from_pretrained(cfg["model_name"], dtype=base_dtype)
     if cfg.get("gradient_checkpointing"):
-        model.gradient_checkpointing_enable()
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        model.enable_input_require_grads()
         model.config.use_cache = False
     lc = cfg["lora"]
     model = get_peft_model(model, LoraConfig(r=lc["r"], lora_alpha=lc["alpha"], lora_dropout=lc["dropout"],
                                              target_modules=lc["target_modules"], task_type="CAUSAL_LM"))
+    for p in model.parameters():
+        if p.requires_grad:
+            p.data = p.data.float()  # GradScaler cần tham số huấn luyện ở fp32
     model.print_trainable_parameters()
     model.to(device)
 
@@ -125,7 +132,6 @@ def main():
     accum = cfg["grad_accum"]
     total_steps = math.ceil(len(loader) / accum) * cfg["epochs"]
     sched = get_cosine_schedule_with_warmup(opt, int(cfg["warmup_ratio"] * total_steps), total_steps)
-    use_amp = bool(cfg.get("fp16")) and device == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
     log_path = out_dir / "train_log.csv"
@@ -186,6 +192,7 @@ def main():
         "gpu_hours": round(train_s / 3600, 3),
         "gpu": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
         "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2) if device == "cuda" else None,
+        "base_dtype": str(base_dtype),
         "torch": torch.__version__,
     }
     (out_dir / "run_info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -195,6 +202,7 @@ def main():
     n_prev = cfg.get("n_preview") or 0
     if n_prev:
         model.eval()
+        model.config.use_cache = True
         previews = []
         for r in rows[:n_prev]:
             enc = tok(r["prompt"], return_tensors="pt", add_special_tokens=False).to(device)
@@ -209,4 +217,5 @@ def main():
 
 if __name__ == "__main__":
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     main()
