@@ -1,0 +1,23 @@
+# Môi trường
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Dữ liệu lớn: để trên Hugging Face Hub
+data/processed/*.jsonl
+data/processed/*.json
+!data/processed/stats.json
+
+# Kết quả huấn luyện: adapter để trên Hub
+outputs/
+wandb/
+
+# Bí mật
+.env
+*.token
+
+# Tài liệu riêng
+note.txt
+*.docx
+

@@ -1,0 +1,164 @@
+# Tái lập thực nghiệm DeepSeek-R1 ở quy mô 1.5B
+
+Đồ án của nhóm 3 sinh viên, kiểm tra lại ba luận điểm của bài báo
+[DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) (arXiv 2501.12948v2)
+trên mô hình `Qwen/Qwen2.5-Math-1.5B`, với phần cứng là Kaggle GPU T4.
+
+Nhóm không tái lập nguyên pipeline của bài báo mà trả lời ba câu hỏi:
+
+| | Thực nghiệm | Câu hỏi | Phụ trách |
+|---|---|---|---|
+| RQ1 | **E2**: R1-Zero thu nhỏ bằng GRPO | GRPO với phần thưởng accuracy + format có làm tăng độ chính xác, độ dài suy luận và tần suất từ phản tư không? | SV2 |
+| RQ2 | **E3**: Distillation so với RL | Với cùng tập bài và ngân sách GPU tương đương, SFT trên quỹ đạo của R1 có vượt RL trực tiếp không? | SV3 |
+| RQ3 | **E1**: cons@k và độ dài sinh | cons@k và độ dài sinh tối đa ảnh hưởng thế nào đến độ chính xác? | SV1 |
+
+## Cấu trúc repo
+
+```
+configs/          file cấu hình của từng thực nghiệm (sft.yaml, ...)
+data/             script tải và chuẩn bị dữ liệu (dữ liệu thật nằm trên Hugging Face Hub)
+src/prompt.py     template prompt dùng chung cho cả ba thực nghiệm
+src/eval/         thư viện đánh giá (SV1)
+src/rl/           GRPO (SV2)
+src/sft/          SFT (SV3)
+src/analysis/     script sinh bảng và hình (SV1)
+results/e1|e2|e3  file kết quả gốc của từng thực nghiệm
+notebooks/        notebook chạy trên Kaggle và demo
+docs/             ghi chú kỹ thuật
+```
+
+## Cài đặt
+
+```bash
+git clone https://github.com/m1nhCh1nh/deepseekr1.git
+cd deepseekr1
+python -m venv .venv
+# Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Huấn luyện và đánh giá chạy trên Kaggle (GPU T4, bật Internet, thêm secret `HF_TOKEN`). Máy cá nhân chỉ dùng để viết mã và chạy thử nhỏ.
+
+## Thiết lập chung
+
+| Yếu tố | Giá trị |
+|---|---|
+| Mô hình nền | `Qwen/Qwen2.5-Math-1.5B` (bản base). Dự phòng: `Qwen/Qwen2.5-0.5B` |
+| Prompt | Template ở Bảng 1 của bài báo, đầu ra `<think>...</think><answer>...</answer>`, xem [`src/prompt.py`](src/prompt.py) |
+| Tập huấn luyện chung | [`m1nhch1nh/math-r1-2400`](https://huggingface.co/datasets/m1nhch1nh/math-r1-2400), 2.400 bài MATH. E2 chỉ dùng đề và đáp án, E3 dùng thêm lời giải của R1 |
+| Đánh giá chính | GSM8K test (500 bài đầu) và MATH-500; k=4, nhiệt độ 0.6, top-p 0.95, tối đa 1.024 token |
+| So khớp đáp án | `math-verify` cho MATH/AIME, so sánh số cho GSM8K |
+| Seed | 42 |
+
+## Dữ liệu
+
+Tập huấn luyện chung: **https://huggingface.co/datasets/m1nhch1nh/math-r1-2400**
+
+```python
+from datasets import load_dataset
+ds = load_dataset("m1nhch1nh/math-r1-2400", split="train")
+```
+
+| Cột | Ý nghĩa |
+|---|---|
+| `prompt` | Đầu vào, đã áp template |
+| `answer` | Đáp án gốc của MATH, dùng để tính reward và chấm điểm |
+| `completion` | Lời giải của DeepSeek-R1 dạng `<think>...</think><answer>\boxed{...}</answer>`. **Chỉ E3 dùng**, E2 không được dùng |
+
+- **Nguồn:** [`rasbt/math_distill`](https://huggingface.co/datasets/rasbt/math_distill), file `data/deepseek-r1-math-train.json`: 12.000 bài MATH train do DeepSeek-R1 giải, không chứa các bài MATH-500. Giấy phép **Apache-2.0**.
+- **Lọc** ([`data/prepare_dataset.py`](data/prepare_dataset.py), số liệu ở [`data/processed/stats.json`](data/processed/stats.json)):
+
+  | Bước | Số bài |
+  |---|---|
+  | Bài gốc | 12.000 |
+  | Loại vì trùng đề | 1 |
+  | Loại vì thiếu trường hoặc thiếu `\boxed{}` | 41 |
+  | Loại vì lời giải dài hơn 900 token (hoặc tổng dài hơn 1.024) | 8.353 |
+  | Loại vì R1 giải sai (kiểm bằng math-verify) | 27 |
+  | Đạt mọi bộ lọc | 3.578 |
+  | **Lấy ngẫu nhiên (seed 42)** | **2.400** |
+
+  Lời giải dài trung bình 625 token, trung vị 633, tối đa 900 (tokenizer Qwen2.5-Math).
+- **Hạn chế:** lọc theo độ dài làm tập nghiêng về các bài dễ hơn, vì bài khó thường có lời giải dài.
+
+Dựng lại từ đầu và đẩy lên Hub:
+
+```bash
+python data/prepare_dataset.py                        # ghi data/processed/math_r1_2400.jsonl và stats.json
+python data/push_dataset.py --repo <hf-user>/math-r1-2400
+```
+
+## E1: cons@k và độ dài sinh (SV1)
+
+_SV1 bổ sung: cách chạy `src/eval/`, định dạng file kết quả, đánh giá mở rộng._
+
+## E2: GRPO (SV2)
+
+Cấu hình chốt: 8 câu × G=4, 300 bước, tối đa 768 token, nhiệt độ 1.0, LoRA r=16, learning rate 1e-5. Ablation bỏ phần thưởng format, 150 bước.
+
+_SV2 bổ sung: cách chạy, link adapter._
+
+## E3: SFT trên quỹ đạo của DeepSeek-R1 (SV3)
+
+LoRA trên `Qwen/Qwen2.5-Math-1.5B`, học lời giải của R1 trong tập chung. Loss chỉ tính trên phần trả lời (`<think>` + `<answer>`), không tính trên prompt.
+
+| Tham số | Giá trị |
+|---|---|
+| LoRA | r=16, alpha=32, dropout 0.05, áp lên `q,k,v,o,gate,up,down_proj` |
+| Learning rate | 1e-4, warmup 5%, giảm theo cosine |
+| Epoch | 2 |
+| Lô | 4 × gradient accumulation 4 = 16, tức 300 bước cập nhật |
+| Độ dài tối đa | 1.024 token |
+| Độ chính xác số | fp16 (autocast) trên T4 |
+
+Cấu hình đầy đủ: [`configs/sft.yaml`](configs/sft.yaml). Tham số nào cũng ghi đè được bằng dòng lệnh.
+
+**Chạy trên Kaggle:** mở [`notebooks/e3_sft_kaggle.ipynb`](notebooks/e3_sft_kaggle.ipynb), bật GPU T4 x2 và Internet, thêm secret `HF_TOKEN`.
+- Chạy thử: `TRIAL = True` (100 mẫu, 1 epoch).
+- Chạy chính: `TRIAL = False` → **Save Version → Save & Run All**.
+
+**Chạy bằng dòng lệnh:**
+
+```bash
+python src/sft/train_sft.py --config configs/sft.yaml --max_samples 100 --epochs 1          # chạy thử
+python src/sft/train_sft.py --config configs/sft.yaml --hub_repo <hf-user>/qwen2.5-math-1.5b-sft-r1
+# Hết VRAM: thêm --gradient_checkpointing hoặc --batch_size 2 --grad_accum 8
+```
+
+Đầu ra trong `output_dir`: `adapter/`, `train_log.csv` (loss theo bước), `run_info.json` (cấu hình, commit, giờ GPU, VRAM đỉnh), `preview.json` (vài câu sinh thử). Sau mỗi epoch, adapter được lưu và đẩy lên Hub, nên đánh giá được cả bản epoch 1 qua lịch sử commit.
+
+- Adapter: _cập nhật sau khi chạy chính_
+- Thời gian chạy: _cập nhật từ `run_info.json`_
+
+## Kết quả
+
+_Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GRPO không format, SFT) trên GSM8K và MATH-500, kèm giờ GPU và số mẫu huấn luyện. Sinh bằng `src/analysis/`._
+
+| Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB | Đúng định dạng | Giờ GPU |
+|---|---|---|---|---|---|---|---|
+| Qwen2.5-Math-1.5B (nền) | | | | | | | |
+| DeepSeek-R1-Distill-Qwen-1.5B | | | | | | | |
+| GRPO (E2) | | | | | | | |
+| GRPO không format (E2) | | | | | | | |
+| SFT (E3) | | | | | | | |
+
+## Demo
+
+_Notebook chạy một câu hỏi qua các mô hình và hiển thị phản hồi cạnh nhau, kèm sẵn bản kết quả đã chạy trước._
+
+## Quy ước làm việc
+
+- Mỗi người làm trên nhánh riêng (`sv1`, `sv2`, `sv3`) và gộp vào `main` qua Pull Request. SV1 duyệt SV2, SV2 duyệt SV3, SV3 duyệt SV1.
+- Tin nhắn commit dạng `feat(eval): ...`, `fix(rl): ...`, `exp(e3): ...`.
+- Không đẩy checkpoint, dữ liệu lớn hay token lên GitHub; dùng Hugging Face Hub và ghi link ở đây.
+
+## Trích dẫn
+
+```bibtex
+@article{deepseekai2025r1,
+  title   = {DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning},
+  author  = {DeepSeek-AI},
+  journal = {arXiv preprint arXiv:2501.12948},
+  year    = {2025}
+}
+```
