@@ -1,0 +1,17 @@
+{
+  "source": "rasbt/math_distill/data/deepseek-r1-math-train.json",
+  "n_raw": 12000,
+  "n_duplicate": 1,
+  "n_missing_field_or_boxed": 41,
+  "n_too_long": 8353,
+  "n_r1_wrong": 27,
+  "n_passed_all_filters": 3578,
+  "n_final": 2400,
+  "seed": 42,
+  "tokenizer": "Qwen/Qwen2.5-Math-1.5B",
+  "max_target_tokens": 900,
+  "max_total_tokens": 1024,
+  "target_tokens_mean": 624.9,
+  "target_tokens_median": 633,
+  "target_tokens_max": 900
+}
