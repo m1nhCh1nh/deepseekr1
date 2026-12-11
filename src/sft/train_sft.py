@@ -4,6 +4,7 @@ Chạy:
   python src/sft/train_sft.py --config configs/sft.yaml
   python src/sft/train_sft.py --config configs/sft.yaml --max_samples 100 --epochs 1   # chạy thử
   python src/sft/train_sft.py --config configs/sft.yaml --hub_repo <user>/<ten-adapter>
+  python src/sft/train_sft.py --config configs/sft_long.yaml --max_samples 8 --longest_first --epochs 1   # thử VRAM
 
 Loss chỉ tính trên phần trả lời (think + answer), không tính trên prompt.
 Kết quả ghi vào output_dir: adapter/, train_log.csv, run_info.json, preview.json.
@@ -35,12 +36,14 @@ def load_config():
                  ("output_dir", str), ("hub_repo", str), ("seed", int), ("n_preview", int)]:
         ap.add_argument(f"--{k}", type=t, default=None)
     ap.add_argument("--gradient_checkpointing", action="store_true")
+    ap.add_argument("--longest_first", action="store_true",
+                    help="Xếp mẫu dài nhất lên đầu; dùng với --max_samples để thử VRAM ở trường hợp xấu nhất")
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     for k, v in vars(args).items():
         if k == "config":
             continue
-        if k == "gradient_checkpointing":
+        if k in ("gradient_checkpointing", "longest_first"):
             cfg[k] = cfg.get(k, False) or v
         elif v is not None:
             cfg[k] = v
@@ -82,6 +85,8 @@ def main():
     tok.padding_side = "right"
 
     rows = load_rows(cfg["dataset"])
+    if cfg.get("longest_first"):
+        rows = sorted(rows, key=lambda r: -(r.get("n_prompt_tokens", 0) + r.get("n_target_tokens", 0)))
     if cfg.get("max_samples"):
         rows = rows[: cfg["max_samples"]]
     max_len = cfg["max_len"]
