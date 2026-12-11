@@ -29,6 +29,7 @@ def main():
     ap.add_argument("--n-samples", type=int, default=4)
     ap.add_argument("--max-new-tokens", type=int, default=1024)
     ap.add_argument("--batch-seqs", type=int, default=32)
+    ap.add_argument("--no-repeat-ngram", type=int, default=0, help="như src.eval.run (0 = tắt)")
     ap.add_argument("--questions", type=int, default=1000,
                     help="tổng số câu của lần chạy chính, để ước tính thời gian")
     args = ap.parse_args()
@@ -41,7 +42,8 @@ def main():
                                 adapter_subfolder=args.adapter_subfolder)
 
         torch.manual_seed(0)
-        out = generate_batch(model, tok, [PROBLEM], n_samples=2, max_new_tokens=512)[0]
+        out = generate_batch(model, tok, [PROBLEM], n_samples=2, max_new_tokens=512,
+                             no_repeat_ngram=args.no_repeat_ngram)[0]
         for i, (t, f, n) in enumerate(zip(out["texts"], out["finished"], out["n_tokens"])):
             print(f"--- mẫu {i+1}: {n} token | tự kết thúc={f} | format đúng={has_valid_format(t)} | "
                   f"đáp án trích được={extract_answer(t, f)!r} (đúng = 18)")
@@ -56,7 +58,8 @@ def main():
         if torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
         t0 = time.time()
-        gens = generate_batch(model, tok, [PROBLEM] * q, n_samples=args.n_samples, max_new_tokens=BENCH_TOKENS)
+        gens = generate_batch(model, tok, [PROBLEM] * q, n_samples=args.n_samples, max_new_tokens=BENCH_TOKENS,
+                              no_repeat_ngram=args.no_repeat_ngram)
         dt = time.time() - t0
         steps = max(max(g["n_tokens"]) for g in gens) or 1
         n_tok = sum(sum(g["n_tokens"]) for g in gens)

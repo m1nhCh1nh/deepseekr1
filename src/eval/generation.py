@@ -10,9 +10,11 @@ Prompt:
     thay vì </think> (18,7% mẫu GSM8K) và bị chấm là không có đáp án.
 
 Tốc độ: nhiều câu hỏi được gom vào một lô (đệm trái), thay vì sinh từng câu một.
+
+Chặn vòng lặp (tùy chọn, mặc định tắt): xem LoopBreaker.
 """
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, LogitsProcessor, LogitsProcessorList
 
 from src.prompt import build_prompt
 
@@ -24,6 +26,58 @@ R1_USER_TEMPLATE = (
 
 PROMPT_SHARED = "table1"     # src/prompt.py
 PROMPT_R1 = "r1_boxed"       # bản trước: "r1_chat" (lời dẫn yêu cầu thẻ <answer>)
+
+
+LOOP_MAX_OCCURRENCES = 2     # một đoạn n token được xuất hiện tối đa 2 lần trong phần sinh ra
+
+
+class LoopBreaker(LogitsProcessor):
+    """Chặn vòng lặp vô hạn: không cho một đoạn `n` token xuất hiện lần thứ ba trong phần sinh ra.
+
+    Lý do: mô hình SFT đôi khi kẹt ("Wait, wait, wait. Wait, wait, ...") đến hết giới hạn token.
+    Với n = 20, 99% mẫu SFT bị cắt trên GSM8K lặp một đoạn 20 token từ 3 lần trở lên, còn lời
+    giải đúng thì hiếm khi (dưới 1% trên GSM8K, khoảng 6% trên MATH-500).
+
+    Khác `no_repeat_ngram_size` của transformers ở ba điểm: chỉ xét phần sinh ra (được phép chép
+    lại đề bài), cho phép nhắc lại một lần, và cập nhật dần nên không chậm đi khi chuỗi dài.
+    Mỗi lần gọi generate phải tạo một đối tượng mới.
+    """
+
+    def __init__(self, n, prompt_len, eos_ids=(), max_occurrences=LOOP_MAX_OCCURRENCES):
+        if n < 2:
+            raise ValueError("n phải >= 2")
+        self.n, self.prompt_len, self.eos_ids = n, prompt_len, set(eos_ids)
+        self.max_occurrences = max_occurrences
+        self.rows = None          # mỗi hàng: [token đã sinh, {(n-1) token trước: {token kế: số lần}}, đã xong?]
+        self.n_blocked = 0        # số lần đã chặn (để thống kê)
+
+    def __call__(self, input_ids, scores):
+        if self.rows is None:
+            self.rows = [[[], {}, False] for _ in range(input_ids.shape[0])]
+        n = self.n
+        new_len = input_ids.shape[1] - self.prompt_len
+        if new_len > 0:
+            done_len = len(self.rows[0][0])
+            new_cols = input_ids[:, self.prompt_len + done_len:].tolist()
+            for row, new in zip(self.rows, new_cols):
+                toks, counts, _ = row
+                for t in new:
+                    toks.append(t)
+                    if t in self.eos_ids:
+                        row[2] = True
+                    if len(toks) >= n:
+                        nxt = counts.setdefault(tuple(toks[-n:-1]), {})
+                        nxt[t] = nxt.get(t, 0) + 1
+        for b, (toks, counts, finished) in enumerate(self.rows):
+            if finished or len(toks) < n - 1:
+                continue
+            nxt = counts.get(tuple(toks[len(toks) - (n - 1):]))
+            if nxt:
+                banned = [t for t, c in nxt.items() if c >= self.max_occurrences and t not in self.eos_ids]
+                if banned:
+                    scores[b, banned] = float("-inf")
+                    self.n_blocked += 1
+        return scores
 
 
 def is_r1(tokenizer):
@@ -93,12 +147,13 @@ def get_eos_ids(model, tokenizer):
 @torch.inference_mode()
 def generate_batch(
     model, tokenizer, problems, n_samples=4,
-    max_new_tokens=1024, temperature=0.6, top_p=0.95
+    max_new_tokens=1024, temperature=0.6, top_p=0.95, no_repeat_ngram=0
 ):
     """Sinh n_samples mẫu cho mỗi đề trong `problems` bằng MỘT lần gọi generate.
 
     Trả về list (cùng thứ tự với `problems`), mỗi phần tử là dict:
     texts (đã cắt tại EOS), finished (có tự kết thúc không), n_tokens.
+    `no_repeat_ngram` > 0: bật LoopBreaker với n = giá trị đó (0 = tắt, như các lần chạy trước).
     """
     built = [build_prompt_text(tokenizer, p) for p in problems]
     prompts, add_special = [b[0] for b in built], built[0][1]
@@ -109,6 +164,10 @@ def generate_batch(
     input_ids = enc["input_ids"].to(device).repeat_interleave(n_samples, dim=0)
     attention_mask = enc["attention_mask"].to(device).repeat_interleave(n_samples, dim=0)
     eos_ids = get_eos_ids(model, tokenizer)
+    extra = {}
+    if no_repeat_ngram:
+        extra["logits_processor"] = LogitsProcessorList(
+            [LoopBreaker(no_repeat_ngram, input_ids.shape[1], eos_ids)])
 
     output_ids = model.generate(
         input_ids=input_ids,
@@ -120,6 +179,7 @@ def generate_batch(
         pad_token_id=tokenizer.pad_token_id,
         eos_token_id=eos_ids,
         use_cache=True,
+        **extra,
     )
     generated = output_ids[:, input_ids.shape[1]:].tolist()
 
@@ -142,7 +202,8 @@ def generate_batch(
 
 
 def generate_samples(model, tokenizer, problem, n_samples=4,
-                     max_new_tokens=1024, temperature=0.6, top_p=0.95):
+                     max_new_tokens=1024, temperature=0.6, top_p=0.95, no_repeat_ngram=0):
     """Sinh cho một đề (giữ lại cho tương thích với mã cũ)."""
     return generate_batch(model, tokenizer, [problem], n_samples=n_samples,
-                          max_new_tokens=max_new_tokens, temperature=temperature, top_p=top_p)[0]
+                          max_new_tokens=max_new_tokens, temperature=temperature, top_p=top_p,
+                          no_repeat_ngram=no_repeat_ngram)[0]

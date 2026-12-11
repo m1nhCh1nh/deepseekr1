@@ -218,6 +218,18 @@ Cùng cấu hình như trên, chỉ tăng giới hạn sinh lên 2.048 token (no
 - **Số "từ phản tư" ở 2.048 token bị thổi phồng** (khoảng 56 từ mỗi mẫu, so với 16–22 ở 1.024) do các vòng lặp "wait"; không nên đọc là mô hình tự kiểm tra nhiều hơn.
 - Tỷ lệ đúng trên mẫu tự kết thúc giảm từ 0.874 xuống 0.816 trên MATH-500, vì các mẫu giờ mới kịp viết xong (dài 1.024–2.048 token) thuộc bài khó hơn và chỉ đúng 58%.
 
+### Chặn vòng lặp khi sinh (thí nghiệm phụ)
+
+Mô hình SFT đôi khi kẹt trong vòng lặp ("Wait, wait, wait. Wait, wait, ...") đến hết giới hạn token: ở 2.048 token vẫn còn 12% số mẫu GSM8K và 30% số mẫu MATH-500 bị cắt, và hầu hết các mẫu đó lặp nguyên một đoạn 20 token từ ba lần trở lên. Tập huấn luyện không có vòng lặp nào như vậy; lời giải đúng cũng hiếm khi lặp (dưới 1% trên GSM8K, khoảng 6% trên MATH-500).
+
+`src/eval/run.py` có thêm tùy chọn `--no-repeat-ngram N` (mặc định 0 = tắt): một đoạn N token không được xuất hiện lần thứ ba trong phần mô hình viết ra. Đây là một cách giải mã khác với bảng chính, nên kết quả ghi vào thư mục riêng `results_norepeat/` và báo cáo thành bảng riêng.
+
+```bash
+python -m src.eval.run --model base --adapter m1nhch1nh/qwen2.5-math-1.5b-sft-r1 --tag sft_norepeat --limit 500 --no-repeat-ngram 20 --out results_norepeat/main
+```
+
+Notebook Kaggle chạy SFT (1.024 và 2.048 token), mô hình nền và hai mô hình GRPO với cùng tùy chọn này: [`notebooks/e3_eval_norepeat_kaggle.ipynb`](notebooks/e3_eval_norepeat_kaggle.ipynb).
+
 ## Kết quả
 
 _Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GRPO không format, SFT) trên GSM8K và MATH-500, kèm giờ GPU và số mẫu huấn luyện. Sinh bằng `src/analysis/`._
