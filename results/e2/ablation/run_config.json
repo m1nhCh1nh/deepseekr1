@@ -1,0 +1,60 @@
+{
+  "config": {
+    "run_name": "e2_ablation_noformat",
+    "seed": 42,
+    "model": {
+      "name": "Qwen/Qwen2.5-Math-1.5B",
+      "dtype": "float16"
+    },
+    "lora": {
+      "r": 16,
+      "alpha": 32,
+      "dropout": 0.05
+    },
+    "data": {
+      "source": "hub",
+      "hub_repo": "m1nhch1nh/math-r1-2400",
+      "split": "train",
+      "problem_col": null,
+      "answer_col": null,
+      "n_samples": 2400,
+      "max_prompt_tokens": 400
+    },
+    "reward": {
+      "use_format_reward": false,
+      "format_strict_end": false
+    },
+    "grpo": {
+      "max_steps": 300,
+      "prompts_per_step": 8,
+      "num_generations": 4,
+      "per_device_bs": 4,
+      "max_prompt_length": 512,
+      "max_completion_length": 768,
+      "temperature": 1.0,
+      "learning_rate": 1e-05,
+      "beta": 0.04,
+      "lr_scheduler": "constant_with_warmup",
+      "warmup_steps": 10,
+      "max_grad_norm": 1.0,
+      "save_steps": 50,
+      "logging_steps": 1
+    },
+    "hub": {
+      "repo": "LeSinh666/r1-mini-grpo-noformat",
+      "private": true
+    },
+    "output_dir": "outputs/e2_ablation_noformat"
+  },
+  "commit": "ae7c7be7988cbec87020d9174cfc1f0c07f11a42",
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "trl": "1.20.0",
+    "peft": "0.22.0",
+    "accelerate": "1.15.0",
+    "datasets": "5.2.0",
+    "math-verify": "0.9.0"
+  },
+  "python": "3.13.16"
+}
