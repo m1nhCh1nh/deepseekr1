@@ -246,7 +246,7 @@ python src/sft/train_sft.py --config configs/sft_lowwait.yaml --hub_repo <user>/
 python src/sft/train_sft.py --config configs/sft_long.yaml --hub_repo <user>/<adapter>
 ```
 
-Notebook Kaggle huấn luyện cả hai (mỗi GPU một hướng) rồi đánh giá bằng cấu hình bảng chính: [`notebooks/e3_sft_v2_kaggle.ipynb`](notebooks/e3_sft_v2_kaggle.ipynb). Kết quả ghi vào `results_sftv2/`. Hai mô hình này học trên tập khác với GRPO nên không thay hàng SFT trong bảng năm mô hình.
+Notebook Kaggle huấn luyện rồi đánh giá bằng cấu hình bảng chính; đặt `DIRECTION` là `"A"` hoặc `"B"` để mỗi phiên Kaggle chạy một hướng trên cả hai GPU, hoặc `"both"` để chạy cả hai trong một phiên: [`notebooks/e3_sft_v2_kaggle.ipynb`](notebooks/e3_sft_v2_kaggle.ipynb). Kết quả ghi vào `results_sftv2/`. Hai mô hình này học trên tập khác với GRPO nên không thay hàng SFT trong bảng năm mô hình.
 
 ## Kết quả
 
