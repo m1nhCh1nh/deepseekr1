@@ -1,0 +1,8 @@
+{
+  "steps_measured": 300,
+  "sec_per_step_mean": 94.2,
+  "sec_per_step_median": 93.8,
+  "peak_vram_gb": 4.73,
+  "projected_hours_for_planned_steps": 7.85,
+  "planned_steps": 300
+}

@@ -114,9 +114,23 @@ riêng của tokenizer.
 
 ## E2: GRPO (SV2)
 
-Cấu hình chốt: 8 câu × G=4, 300 bước, tối đa 768 token, nhiệt độ 1.0, LoRA r=16, learning rate 1e-5. Ablation bỏ phần thưởng format, 150 bước.
+Cấu hình chốt: 8 câu × G=4, 300 bước, tối đa 768 token, nhiệt độ 1.0, LoRA r=16, learning rate 1e-5. Ablation bỏ phần thưởng format, 300 bước.
 
-_SV2 bổ sung: cách chạy, link adapter._
+**Chạy trên Kaggle:** mở [`notebooks/e2_grpo_kaggle.ipynb`](notebooks/e2_grpo_kaggle.ipynb), bật GPU T4 x2 và Internet, thêm secret `HF_TOKEN`.
+- Chạy thử: **Cell 1-4 = chạy thử 20 bước**
+- Chạy chính: **Save Version → Save & Run All**.
+
+**Chạy bằng dòng lệnh:**
+
+```bash
+python -m src.rl.train_grpo --config configs/e2_grpo.yaml --override grpo.max_steps=20 grpo.save_steps=10 run_name=pilot hub.repo=null  # chạy thử
+python -m src.rl.train_grpo --config configs/e2_grpo.yaml                                                   # GRPO chính
+python -m src.rl.train_grpo --config configs/e2_ablation.yaml                                               # GRPO không format
+python -m src.rl.launch_both                                                                                  # chạy cả hai trên 2 GPU
+```
+
+- **Adapter GRPO:** [`LeSinh666/r1-mini-grpo`](https://huggingface.co/LeSinh666/r1-mini-grpo/tree/main)
+- **Adapter GRPO không format:** [`LeSinh666/r1-mini-grpo-noformat`](https://huggingface.co/LeSinh666/r1-mini-grpo-noformat/tree/main)
 
 ## E3: SFT trên quỹ đạo của DeepSeek-R1 (SV3)
 
