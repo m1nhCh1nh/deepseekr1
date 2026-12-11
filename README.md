@@ -112,13 +112,14 @@ sử dụng mô hình nền; các dòng R1 dùng prompt cũ `r1_chat` sẽ đư�
 khoảng 1,7 giờ cho R1 trên một T4. Tải file results zip sau khi notebook hoàn tất và cập nhật
 bảng bên dưới từ `summary_table.csv`.
 
-Bảng dưới là kết quả lưu từ lần chạy v2; đặc biệt các số R1 chưa phải kết quả cuối với prompt
-mới. Không dùng các số này làm kết quả chính thức trước khi chạy notebook v3.
+Bảng dưới được chấm lại từ các câu trả lời đã lưu bằng `src/eval/metrics.py` của nhánh `main`.
+Hàng R1 còn trống: các câu trả lời R1 hiện có dùng prompt cũ `r1_chat` nên bị loại khỏi bảng, chờ
+chạy lại bằng notebook v3.
 
 | Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB (token) | Tỷ lệ đúng format |
 |---|---:|---:|---:|---:|---:|---:|
-| Qwen2.5-Math-1.5B (nền) | 0.715 | 0.824 | 0.539 | 0.620 | 368 | 0.068 |
-| DeepSeek-R1-Distill-Qwen-1.5B | 0.626 | 0.814 | 0.338 | 0.472 | 670 | 0.011 |
+| Qwen2.5-Math-1.5B (nền) | 0.727 | 0.826 | 0.547 | 0.620 | 368 | 0.068 |
+| DeepSeek-R1-Distill-Qwen-1.5B | chờ chạy lại | | | | | |
 
 ## E2: GRPO (SV2)
 
@@ -186,7 +187,7 @@ python -m src.eval.run --model base --adapter m1nhch1nh/qwen2.5-math-1.5b-sft-r1
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | SFT (epoch 2) | GSM8K | 0.767 | 0.862 | 12.8% | 0.879 | 0.872 | 569 | 21.6 |
 | SFT (epoch 2) | MATH-500 | 0.489 | 0.652 | 44.3% | 0.874 | 0.558 | 825 | 16.4 |
-| SFT (epoch 1) | GSM8K | 0.739 | 0.864 | 16.8% | 0.888 | 0.831 | 622 | 23.5 |
+| SFT (epoch 1) | GSM8K | 0.740 | 0.862 | 16.8% | 0.888 | 0.831 | 622 | 23.5 |
 | SFT (epoch 1) | MATH-500 | 0.460 | 0.624 | 47.7% | 0.879 | 0.523 | 852 | 18.8 |
 
 - Mô hình SFT học được định dạng và kiểu suy luận của R1: gần như mọi mẫu tự kết thúc đều đúng `<think>/<answer>`, lời giải dài gấp đôi mô hình nền và có nhiều từ phản tư.
@@ -199,14 +200,16 @@ Kết quả gốc: [`results/e3/`](results/e3/) (`sft__*__raw.jsonl`, `summary_t
 
 _Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GRPO không format, SFT) trên GSM8K và MATH-500, kèm giờ GPU và số mẫu huấn luyện. Sinh bằng `src/analysis/`._
 
-_Các hàng E1 bên dưới hiện vẫn là số liệu v2; cập nhật lại sau khi hoàn tất lần chạy Kaggle v3._
+_Cấu hình chung: 500 câu mỗi bộ, 4 mẫu mỗi câu, T=0.6, top-p 0.95, tối đa 1.024 token. Mọi hàng được chấm bằng `src/eval/metrics.py` của nhánh `main`. "Độ dài TB" và "Đúng định dạng" là trung bình của hai bộ. Bảng đầy đủ (khoảng tin cậy, tỷ lệ bị cắt, từ phản tư): [`results/summary_table.csv`](results/summary_table.csv); 5 biểu đồ gộp: [`results/figures/`](results/figures/)._
+
+_Hàng R1 còn trống vì các câu trả lời R1 hiện có dùng prompt cũ `r1_chat`; SV1 cần chạy lại bằng notebook v3._
 
 | Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB | Đúng định dạng | Giờ GPU |
 |---|---|---|---|---|---|---|---|
-| Qwen2.5-Math-1.5B (nền) | 0.715 | 0.824 | 0.539 | 0.620 | 368 | 0.068 | — |
-| DeepSeek-R1-Distill-Qwen-1.5B | 0.626 | 0.814 | 0.338 | 0.472 | 670 | 0.011 | — |
-| GRPO (E2) | | | | | | | |
-| GRPO không format (E2) | | | | | | | |
+| Qwen2.5-Math-1.5B (nền) | 0.727 | 0.826 | 0.547 | 0.620 | 368 | 0.068 | — |
+| DeepSeek-R1-Distill-Qwen-1.5B | chờ chạy lại | | | | | | — |
+| GRPO (E2) | 0.775 | 0.824 | 0.493 | 0.552 | 186 | 0.946 | 7.41 |
+| GRPO không format (E2) | 0.738 | 0.812 | 0.471 | 0.564 | 237 | 0.882 | 7.85 |
 | SFT (E3) | 0.767 | 0.862 | 0.489 | 0.652 | 697 | 0.715 | 1.12 |
 
 ## Demo
