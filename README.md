@@ -165,6 +165,28 @@ python src/sft/train_sft.py --config configs/sft.yaml --hub_repo <hf-user>/qwen2
 - **Thời gian chạy:** 4.019 giây (~67 phút, **1.12 giờ GPU** trên 1× Tesla T4), VRAM đỉnh **11.25 GB**
 - **Đường loss:** `1.0669` (bước 10) → `0.5878` (epoch 1) → `0.5487` (epoch 2); log và ghi chú gốc ở [`results/e3/`](results/e3/)
 
+### Đánh giá mô hình SFT
+
+Chấm bằng bộ đánh giá chung `src/eval/run.py` với cùng cấu hình E1 (500 câu mỗi bộ, 4 mẫu, T=0.6, top-p 0.95, tối đa 1.024 token, prompt chung). Notebook: [`notebooks/e3_eval_kaggle.ipynb`](notebooks/e3_eval_kaggle.ipynb).
+
+```bash
+python -m src.eval.run --model base --adapter m1nhch1nh/qwen2.5-math-1.5b-sft-r1 --tag sft --limit 500 --out results/e3
+python -m src.eval.run --model base --adapter m1nhch1nh/qwen2.5-math-1.5b-sft-r1 --adapter-revision 1d94f99 --tag sft_ep1 --limit 500 --out results/e3/epoch1
+```
+
+| Mô hình | Bộ | pass@1 | cons@4 | Bị cắt ở 1.024 token | pass@1 (mẫu tự kết thúc) | Đúng định dạng | Token TB | Từ phản tư |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| SFT (epoch 2) | GSM8K | 0.767 | 0.862 | 12.8% | 0.879 | 0.872 | 569 | 21.6 |
+| SFT (epoch 2) | MATH-500 | 0.489 | 0.652 | 44.3% | 0.874 | 0.558 | 825 | 16.4 |
+| SFT (epoch 1) | GSM8K | 0.739 | 0.864 | 16.8% | 0.888 | 0.831 | 622 | 23.5 |
+| SFT (epoch 1) | MATH-500 | 0.460 | 0.624 | 47.7% | 0.879 | 0.523 | 852 | 18.8 |
+
+- Mô hình SFT học được định dạng và kiểu suy luận của R1: gần như mọi mẫu tự kết thúc đều đúng `<think>/<answer>`, lời giải dài gấp đôi mô hình nền và có nhiều từ phản tư.
+- Trên MATH-500, 44% số mẫu hết 1.024 token khi chưa ra đáp án, nên pass@1 ở giới hạn này thấp hơn mô hình nền. Đây là hạn chế của thiết lập, cần đọc cùng cột "mẫu tự kết thúc" (cột này thiên về bài dễ).
+- Epoch 2 hơn epoch 1 khoảng 2,7–2,9 điểm pass@1 trên cả hai bộ (so từng câu trên cùng 500 câu, khoảng tin cậy 95% không chứa 0).
+
+Kết quả gốc: [`results/e3/`](results/e3/) (`sft__*__raw.jsonl`, `summary_table.csv`, 5 biểu đồ); bản epoch 1 ở [`results/e3/epoch1/`](results/e3/epoch1/) để không lẫn vào bảng năm mô hình. Bản đánh giá ở 2.048 token chạy bằng [`notebooks/e3_eval_2048_kaggle.ipynb`](notebooks/e3_eval_2048_kaggle.ipynb), kết quả ghi vào `results_2048/e3/`.
+
 ## Kết quả
 
 _Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GRPO không format, SFT) trên GSM8K và MATH-500, kèm giờ GPU và số mẫu huấn luyện. Sinh bằng `src/analysis/`._
@@ -175,7 +197,7 @@ _Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GR
 | DeepSeek-R1-Distill-Qwen-1.5B | 0.626 | 0.814 | 0.338 | 0.472 | 670 | 0.011 | — |
 | GRPO (E2) | | | | | | | |
 | GRPO không format (E2) | | | | | | | |
-| SFT (E3) | | | | | | | 1.12 |
+| SFT (E3) | 0.767 | 0.862 | 0.489 | 0.652 | 697 | 0.715 | 1.12 |
 
 ## Demo
 
