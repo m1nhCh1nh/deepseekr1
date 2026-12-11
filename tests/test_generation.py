@@ -42,7 +42,10 @@ def test_r1_uses_chat_template_and_cleans():
     assert out["n_tokens"] == [2, 6]
     assert out["texts"][0] == "<think>\nt20 t6"          # không còn EOS/đệm
     assert out["texts"][1].startswith("<think>\n")
-    assert g.prompt_id(tok) == "r1_chat"
+    assert g.prompt_id(tok) == "r1_boxed"
+    # Lời dẫn của R1 yêu cầu \\boxed{}, không nhắc tới thẻ <answer> (dễ làm R1 đóng nhầm thẻ).
+    assert "\\boxed{}" in tok.last_prompts[0] and "<answer>" not in tok.last_prompts[0]
+    assert tok.last_prompts[0].startswith("<U>1+1?\n")
 
 
 def test_base_model_uses_shared_prompt():
@@ -72,5 +75,30 @@ def test_stale_rows_are_redone():
     old_base = {k: v for k, v in new.items() if k != "prompt_id"}           # mô hình nền, prompt cũ
     assert is_stale(old_base, "table1", 4, 1024)
     old_r1 = {**old_base, "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
-    assert not is_stale(old_r1, "r1_chat", 4, 1024)                         # R1 bản trước vẫn dùng được
-    assert is_stale({"model": old_r1["model"]}, "r1_chat", 4, 1024)         # R1 bản rất cũ
+    assert is_stale(old_r1, "r1_boxed", 4, 1024)                            # R1 lời dẫn <answer> (chưa ghi prompt_id)
+    assert is_stale({**old_r1, "prompt_id": "r1_chat"}, "r1_boxed", 4, 1024)   # R1 lời dẫn <answer>
+    assert not is_stale({**old_r1, "prompt_id": "r1_boxed"}, "r1_boxed", 4, 1024)
+    assert is_stale({"model": old_r1["model"]}, "r1_boxed", 4, 1024)        # R1 bản rất cũ
+
+
+def test_adapter_subfolder_is_passed_to_peft(monkeypatch):
+    import sys, types
+    calls = {}
+
+    class FakePeft:
+        @staticmethod
+        def from_pretrained(model, adapter, **kw):
+            calls["adapter"], calls["kw"] = adapter, kw
+            return types.SimpleNamespace(merge_and_unload=lambda: model)
+
+    class FakeLM:
+        def eval(self): return self
+
+    monkeypatch.setitem(sys.modules, "peft", types.SimpleNamespace(PeftModel=FakePeft))
+    monkeypatch.setattr(g.AutoTokenizer, "from_pretrained", staticmethod(lambda *a, **k: FakeTok("x")))
+    monkeypatch.setattr(g.AutoModelForCausalLM, "from_pretrained", staticmethod(lambda *a, **k: FakeLM()))
+
+    g.load_model("Qwen/Qwen2.5-Math-1.5B", adapter="user/grpo", adapter_subfolder="final")
+    assert calls == {"adapter": "user/grpo", "kw": {"subfolder": "final"}}
+    g.load_model("Qwen/Qwen2.5-Math-1.5B", adapter="user/sft", adapter_revision="abc")
+    assert calls == {"adapter": "user/sft", "kw": {"revision": "abc"}}

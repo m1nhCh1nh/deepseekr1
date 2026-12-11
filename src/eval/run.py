@@ -3,7 +3,9 @@
 Ví dụ:
   python -m src.eval.run --model base                      # mô hình nền
   python -m src.eval.run --model r1                        # R1-Distill (tham chiếu)
-  python -m src.eval.run --model base --adapter <user>/<adapter> --tag sft     # SFT / GRPO
+  python -m src.eval.run --model base --adapter <user>/<adapter> --tag sft     # SFT
+  python -m src.eval.run --model base --adapter LeSinh666/r1-mini-grpo --adapter-subfolder final \\
+         --tag grpo --out results/e2                       # GRPO (adapter nằm trong thư mục con)
   python -m src.eval.run --mode extended --model both      # 100 bài MATH-500 + AIME, k=16, 2048 token
 
 Mỗi câu được ghi ngay vào <out>/<nhãn>__<dataset>__raw.jsonl. Chạy lại cùng lệnh thì các
@@ -50,7 +52,7 @@ def is_stale(row, pid, n_samples, max_new_tokens):
     if "finished" not in row:                      # bản rất cũ (R1 không qua chat template)
         return True
     if row.get("prompt_id", "r1_chat" if "deepseek" in row.get("model", "").lower() else None) != pid:
-        return True                                # mô hình nền chạy bằng prompt riêng của bản cũ
+        return True                                # prompt cũ: mô hình nền (prompt riêng), R1 (lời dẫn <answer>)
     return row.get("n_samples") != n_samples or row.get("max_new_tokens") != max_new_tokens
 
 
@@ -161,7 +163,7 @@ def evaluate_dataset(model, tokenizer, model_name, rows, dataset_name,
                 "predictions": predictions,
                 "finished": finished,                 # False = hết max_new_tokens mà chưa tự dừng
                 "gen_tokens": n_tokens,
-                "extracted_answers": [extract_answer(p) for p in predictions],
+                "extracted_answers": [extract_answer(p, f) for p, f in zip(predictions, finished)],
                 "avg_generation_tokens": sum(n_tokens) / len(n_tokens),
                 "length_analysis": length_analysis,
                 "metrics": metrics,
@@ -185,11 +187,15 @@ def evaluate_dataset(model, tokenizer, model_name, rows, dataset_name,
 
 
 def run_one_model(model_name, mode, out_dir, seed, limit=None, n_samples=4, max_new_tokens=1024,
-                  adapter=None, adapter_revision=None, tag=None, batch_seqs=32, hub=None):
+                  adapter=None, adapter_revision=None, tag=None, batch_seqs=32, hub=None,
+                  adapter_subfolder=None):
     label = tag or model_name
-    print(f"\nLoading model: {model_name}" + (f" + adapter {adapter}" if adapter else ""), flush=True)
-    model, tokenizer = load_model(model_name, adapter=adapter, adapter_revision=adapter_revision)
-    meta = {"base_model": model_name, "adapter": adapter, "adapter_revision": adapter_revision}
+    where = f" + adapter {adapter}" + (f"/{adapter_subfolder}" if adapter_subfolder else "") if adapter else ""
+    print(f"\nLoading model: {model_name}{where}", flush=True)
+    model, tokenizer = load_model(model_name, adapter=adapter, adapter_revision=adapter_revision,
+                                  adapter_subfolder=adapter_subfolder)
+    meta = {"base_model": model_name, "adapter": adapter, "adapter_revision": adapter_revision,
+            "adapter_subfolder": adapter_subfolder}
     if mode == "main":
         tasks = [
             ("gsm8k", load_gsm8k(limit or 500), n_samples, max_new_tokens),
@@ -221,6 +227,8 @@ def main():
                         help="base | r1 | both | tên mô hình trên Hub")
     parser.add_argument("--adapter", default=None, help="adapter LoRA trên Hub hoặc thư mục cục bộ")
     parser.add_argument("--adapter-revision", default=None, help="commit của adapter (vd bản epoch 1)")
+    parser.add_argument("--adapter-subfolder", default=None,
+                        help="thư mục con chứa adapter trong repo (vd final, checkpoint-100)")
     parser.add_argument("--tag", default=None, help="nhãn ghi vào kết quả, vd sft, grpo, grpo_noformat")
     parser.add_argument("--out", default="results/e1")
     parser.add_argument("--seed", type=int, default=42)
@@ -246,7 +254,8 @@ def main():
         run_one_model(model_name, args.mode, args.out, args.seed,
                       args.limit, args.n_samples, args.max_new_tokens,
                       adapter=args.adapter, adapter_revision=args.adapter_revision,
-                      tag=args.tag, batch_seqs=args.batch_seqs, hub=hub)
+                      tag=args.tag, batch_seqs=args.batch_seqs, hub=hub,
+                      adapter_subfolder=args.adapter_subfolder)
 
 
 if __name__ == "__main__":
