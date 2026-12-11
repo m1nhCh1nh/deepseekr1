@@ -1,7 +1,14 @@
 torch
-transformers
+transformers>=4.46.0
+accelerate>=1.1.0
 peft
-datasets
-huggingface_hub
+datasets>=3.0.0
+huggingface_hub>=0.26.0
 math-verify[antlr4_13_2]
 pyyaml
+sympy
+pandas
+numpy
+matplotlib
+tqdm
+pytest
