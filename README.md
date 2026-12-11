@@ -90,7 +90,27 @@ python data/push_dataset.py --repo <hf-user>/math-r1-2400
 
 ## E1: cons@k và độ dài sinh (SV1)
 
-_SV1 bổ sung: cách chạy `src/eval/`, định dạng file kết quả, đánh giá mở rộng._
+E1 đánh giá **500 câu GSM8K test và 500 câu MATH-500**, mỗi câu sinh 4 mẫu với nhiệt độ 0.6,
+top-p 0.95, tối đa **1.024 token** và seed 42. Notebook chạy Kaggle: [`notebooks/e1_eval_kaggle.ipynb`](notebooks/e1_eval_kaggle.ipynb).
+
+```bash
+python -m src.eval.smoke --questions 200
+python -m src.eval.run --mode main --model base --limit 500 --n-samples 4 --max-new-tokens 1024 --out results/e1
+python -m src.eval.run --mode main --model r1 --limit 500 --n-samples 4 --max-new-tokens 1024 --out results/e1
+python -m src.eval.analyze --limit 500 --results results/e1
+python -m src.analysis.analyze --limit 500
+```
+
+Kết quả gốc và 5 biểu đồ nằm trong [`results/e1/`](results/e1/); bảng chi tiết tại
+[`results/e1/summary_table.csv`](results/e1/summary_table.csv). Bộ chấm trích đáp án từ
+`<answer>` hoặc `\boxed{}`, dùng so sánh số cho GSM8K và `math-verify` cho MATH.
+Mô hình nền dùng prompt chung ở `src/prompt.py`; R1-Distill được bọc bằng chat template
+riêng của tokenizer.
+
+| Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB (token) | Tỷ lệ đúng format |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-Math-1.5B (nền) | 0.715 | 0.824 | 0.539 | 0.620 | 368 | 0.068 |
+| DeepSeek-R1-Distill-Qwen-1.5B | 0.626 | 0.814 | 0.338 | 0.472 | 670 | 0.011 |
 
 ## E2: GRPO (SV2)
 
@@ -137,8 +157,8 @@ _Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GR
 
 | Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB | Đúng định dạng | Giờ GPU |
 |---|---|---|---|---|---|---|---|
-| Qwen2.5-Math-1.5B (nền) | | | | | | | |
-| DeepSeek-R1-Distill-Qwen-1.5B | | | | | | | |
+| Qwen2.5-Math-1.5B (nền) | 0.715 | 0.824 | 0.539 | 0.620 | 368 | 0.068 | — |
+| DeepSeek-R1-Distill-Qwen-1.5B | 0.626 | 0.814 | 0.338 | 0.472 | 670 | 0.011 | — |
 | GRPO (E2) | | | | | | | |
 | GRPO không format (E2) | | | | | | | |
 | SFT (E3) | | | | | | | 1.12 |
