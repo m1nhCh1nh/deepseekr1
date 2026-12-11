@@ -1,0 +1,45 @@
+# E2 - ablation: bỏ phần thưởng format (chỉ khác run_name, use_format_reward, max_steps, hub.repo)
+run_name: e2_ablation_noformat
+seed: 42
+
+model:
+  name: Qwen/Qwen2.5-Math-1.5B     # dự phòng: Qwen/Qwen2.5-0.5B (Mục 7 kế hoạch)
+  dtype: float16                    # T4 không hỗ trợ bf16
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+data:
+  source: hub                       # hub | gsm8k (dự phòng khi SV3 chưa xong lúc 17h)
+  hub_repo: m1nhch1nh/math-r1-2400          # SV3 đã đẩy (prompt đã áp template)
+  split: train
+  problem_col: null                 # null = tự nhận (problem/question/...)
+  answer_col: null                  # null = tự nhận (answer/final_answer/...)
+  n_samples: 2400
+  max_prompt_tokens: 400
+
+reward:
+  use_format_reward: false
+  format_strict_end: false
+
+grpo:
+  max_steps: 300
+  prompts_per_step: 8
+  num_generations: 4                # G
+  per_device_bs: 4                  # 4 x grad_accum 8 = 32 phản hồi/bước. Hết VRAM: thử 2
+  max_prompt_length: 512
+  max_completion_length: 768        # chậm quá: 512 (Mục 7)
+  temperature: 1.0
+  learning_rate: 1.0e-5
+  beta: 0.04                        # hệ số KL
+  lr_scheduler: constant_with_warmup
+  warmup_steps: 10
+  max_grad_norm: 1.0
+  save_steps: 50
+  logging_steps: 1
+
+hub:
+  repo: LeSinh666/r1-mini-grpo-noformat   # YOUR_HF_USER tự thay bằng tên tài khoản từ HF_TOKEN
+  private: true

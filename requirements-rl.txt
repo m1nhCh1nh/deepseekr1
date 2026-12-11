@@ -1,0 +1,11 @@
+# SV2 (E2 - GRPO). Cài trên Kaggle (bật Internet). Sau lần chạy thử, chạy:
+#   pip freeze | grep -iE "^(trl|peft|transformers|torch|accelerate|datasets|math-verify|huggingface-hub)=="
+# rồi dán kết quả vào đây để ghim phiên bản (cần cho tái lập).
+trl
+peft
+transformers
+accelerate
+datasets
+math-verify
+huggingface_hub
+pyyaml
