@@ -38,3 +38,12 @@ def test_collect_results_combines_experiment_directories(tmp_path):
         ("sft", "gsm8k"),
     }
     assert table["n_questions"].tolist() == [1, 1]
+
+
+def test_old_r1_prompt_results_are_not_usable():
+    from src.eval.analyze import usable
+    base = {"model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B", "finished": [True]}
+    assert not usable(base)                                   # chưa ghi prompt_id (lời dẫn <answer>)
+    assert not usable({**base, "prompt_id": "r1_chat"})
+    assert usable({**base, "prompt_id": "r1_boxed"})
+    assert usable({"model": "sft", "finished": [True], "prompt_id": "table1"})

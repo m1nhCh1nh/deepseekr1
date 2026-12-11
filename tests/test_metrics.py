@@ -68,3 +68,26 @@ def test_score_question_truncation_and_no_answer():
     assert m["truncation_rate"] == 0.5
     assert m["no_answer_rate"] == 0.5
     assert m["cons@k"]["1"] == 1.0
+
+
+def test_finished_sample_with_unclosed_think_still_has_answer():
+    # Tự kết thúc nhưng quên đóng </think>: vẫn trích đáp án. Bị cắt (hoặc không rõ): không có đáp án.
+    s = "<think>\nwork\nThe total is \\boxed{48}."
+    assert extract_answer(s) == "" and extract_answer(s, False) == ""
+    assert extract_answer(s, True) == "48"
+    assert gsm8k_equal(s, "48", True) and not gsm8k_equal(s, "48", False)
+
+
+def test_think_closed_with_answer_tag_by_mistake():
+    # R1 hay đóng phần suy luận bằng </answer>; thẻ lạc không được trở thành "đáp án".
+    s = "<think>\nTotal = 2 bolts + 1 bolt = 3 bolts\n\nTherefore, the robe takes a total of 3 bolts of fiber.\n</answer>"
+    assert extract_answer(s, True) == "Therefore, the robe takes a total of 3 bolts of fiber."
+    assert gsm8k_equal(s, "3", True)
+    assert extract_answer("<think>\n</answer>", True) == ""
+
+
+def test_score_question_uses_finished_flag():
+    preds = ["<think>x \\boxed{5}", "<think>x \\boxed{5}"]
+    m = score_question(preds, "5", "gsm8k", finished=[True, False])
+    assert m["sample_correctness"] == [True, False]
+    assert m["no_answer_rate"] == 0.5 and m["cons@k"]["1"] == 1.0

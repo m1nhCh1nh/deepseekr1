@@ -9,6 +9,9 @@ Thay đổi so với bản cũ:
     thì \\dfrac, tuple, "p - q" ... bị parse thất bại => chấm sai oan).
   * majority_answer(): bỏ phiếu theo dạng đã chuẩn hóa ("$18" == "18").
   * score_question(): thêm truncation_rate và no_answer_rate.
+  * extract_answer(finished=...): mẫu mở <think> mà không đóng chỉ bị coi là không có
+    đáp án khi nó bị cắt vì hết token. Mẫu đã tự kết thúc thì vẫn trích đáp án
+    (\\boxed, ####, dòng cuối) sau khi bỏ các thẻ lạc.
 """
 import re
 from collections import Counter
@@ -66,8 +69,12 @@ def _last_boxed(text: str) -> Optional[str]:
     return None
 
 
-def extract_answer(text: str) -> str:
-    """Thứ tự ưu tiên: <answer>...</answer> > \\boxed{...} > '#### x' > dòng cuối."""
+def extract_answer(text: str, finished: Optional[bool] = None) -> str:
+    """Thứ tự ưu tiên: <answer>...</answer> > \\boxed{...} > '#### x' > dòng cuối.
+
+    `finished`: mẫu có tự kết thúc (gặp EOS) không. Chỉ dùng cho mẫu mở <think> mà không
+    đóng: True => vẫn trích đáp án; False hoặc None (không biết) => coi là không có đáp án.
+    """
     text = clean_text(text)
     if not text.strip():
         return ""
@@ -78,9 +85,15 @@ def extract_answer(text: str) -> str:
     else:
         stripped = text.lstrip()
         if stripped.startswith("<think>"):
-            if "</think>" not in stripped:
+            if "</think>" in stripped:
+                text = stripped.split("</think>")[-1]
+            elif finished:
+                # Tự kết thúc nhưng quên đóng </think> (hoặc đóng nhầm bằng </answer>).
+                text = re.sub(r"</?(?:think|answer)>", "", stripped, flags=re.I)
+                if not text.strip():
+                    return ""
+            else:
                 return ""            # chưa suy luận xong (bị cắt) => không có đáp án
-            text = stripped.split("</think>")[-1]
 
     boxed = _last_boxed(text)
     if boxed is not None:
@@ -125,8 +138,8 @@ def _strict_number(s: str) -> Optional[float]:
     return None
 
 
-def gsm8k_equal(prediction: str, gold: str) -> bool:
-    p = normalize_numeric(extract_answer(prediction))
+def gsm8k_equal(prediction: str, gold: str, finished: Optional[bool] = None) -> bool:
+    p = normalize_numeric(extract_answer(prediction, finished))
     g = normalize_numeric(gold)
     return p is not None and g is not None and p == g
 
@@ -136,8 +149,8 @@ def _latex(s: str) -> str:
     return f"${s}$"
 
 
-def math_equal(prediction: str, gold: str) -> bool:
-    pred = extract_answer(prediction)
+def math_equal(prediction: str, gold: str, finished: Optional[bool] = None) -> bool:
+    pred = extract_answer(prediction, finished)
     gold = extract_answer(gold)
     if not pred.strip():
         return False
@@ -160,10 +173,11 @@ def math_equal(prediction: str, gold: str) -> bool:
     return a is not None and b is not None and abs(a - b) < 1e-9
 
 
-def is_correct(prediction: str, gold: str, dataset_name: str) -> bool:
+def is_correct(prediction: str, gold: str, dataset_name: str,
+               finished: Optional[bool] = None) -> bool:
     if dataset_name.lower().startswith("gsm"):
-        return gsm8k_equal(prediction, gold)
-    return math_equal(prediction, gold)
+        return gsm8k_equal(prediction, gold, finished)
+    return math_equal(prediction, gold, finished)
 
 
 # --------------------------------------------------------------------------
@@ -200,9 +214,11 @@ def _vote_key(answer: str, dataset_name: Optional[str]) -> str:
     return s
 
 
-def majority_answer(predictions: List[str], dataset_name: Optional[str] = None) -> str:
+def majority_answer(predictions: List[str], dataset_name: Optional[str] = None,
+                    finished: Optional[List[bool]] = None) -> str:
     """Đáp án được bỏ phiếu nhiều nhất (bỏ qua mẫu không có đáp án). Hòa => mẫu đến trước."""
-    answers = [extract_answer(x) for x in predictions]
+    fin = list(finished) if finished is not None else [None] * len(predictions)
+    answers = [extract_answer(x, f) for x, f in zip(predictions, fin)]
     answers = [re.sub(r"\s+", " ", x).strip() for x in answers if x.strip()]
     if not answers:
         return ""
@@ -223,15 +239,16 @@ def score_question(
     finished: Optional[List[bool]] = None,
 ) -> Dict[str, Any]:
     preds = [clean_text(p) for p in predictions]
-    correctness = [is_correct(p, gold, dataset_name) for p in preds]
     n = len(preds)
+    fin = list(finished) if finished is not None else [None] * n
+    correctness = [is_correct(p, gold, dataset_name, f) for p, f in zip(preds, fin)]
     result = {
         "n_samples": n,
         "pass@1": (sum(correctness) / n) if n else 0.0,   # trung bình đúng của n mẫu
         "format_accuracy": (sum(has_valid_format(p) for p in preds) / n) if n else 0.0,
         "avg_generation_chars": (sum(len(p) for p in preds) / n) if n else 0.0,
         "avg_reflection_words": (sum(reflection_count(p) for p in preds) / n) if n else 0.0,
-        "no_answer_rate": (sum(1 for p in preds if not extract_answer(p).strip()) / n) if n else 0.0,
+        "no_answer_rate": (sum(1 for p, f in zip(preds, fin) if not extract_answer(p, f).strip()) / n) if n else 0.0,
         "sample_correctness": correctness,
         "cons@k": {},
     }
@@ -239,7 +256,7 @@ def score_question(
         result["truncation_rate"] = sum(1 for f in finished if not f) / n
     for k in (1, 4, 8, 16):
         if n >= k:
-            voted = majority_answer(preds[:k], dataset_name)
+            voted = majority_answer(preds[:k], dataset_name, fin[:k])
             result["cons@k"][str(k)] = float(bool(voted) and is_correct(voted, gold, dataset_name))
     return result
 

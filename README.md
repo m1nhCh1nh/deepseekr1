@@ -91,21 +91,29 @@ python data/push_dataset.py --repo <hf-user>/math-r1-2400
 ## E1: cons@k và độ dài sinh (SV1)
 
 E1 đánh giá **500 câu GSM8K test và 500 câu MATH-500**, mỗi câu sinh 4 mẫu với nhiệt độ 0.6,
-top-p 0.95, tối đa **1.024 token** và seed 42. Notebook chạy Kaggle: [`notebooks/e1_eval_kaggle.ipynb`](notebooks/e1_eval_kaggle.ipynb).
+top-p 0.95, tối đa **1.024 token** và seed 42. Notebook chạy Kaggle bản v3:
+[`notebooks/e1_eval_kaggle_v3.ipynb`](notebooks/e1_eval_kaggle_v3.ipynb). Bản
+[`notebooks/e1_eval_kaggle.ipynb`](notebooks/e1_eval_kaggle.ipynb) được giữ nguyên các output
+cũ để tham khảo, không dùng làm notebook chạy lại theo bộ chấm v3.
 
 ```bash
-python -m src.eval.smoke --questions 200
-python -m src.eval.run --mode main --model base --limit 500 --n-samples 4 --max-new-tokens 1024 --out results/e1
+# Chỉ chạy lại R1; kết quả cũ có prompt_id=r1_chat sẽ tự được xem là stale
 python -m src.eval.run --mode main --model r1 --limit 500 --n-samples 4 --max-new-tokens 1024 --out results/e1
+# Chấm lại các câu trả lời đã lưu; không sinh lại mô hình nền
 python -m src.eval.analyze --limit 500 --results results/e1
 python -m src.analysis.analyze --limit 500
 ```
 
 Kết quả gốc và 5 biểu đồ nằm trong [`results/e1/`](results/e1/); bảng chi tiết tại
-[`results/e1/summary_table.csv`](results/e1/summary_table.csv). Bộ chấm trích đáp án từ
-`<answer>` hoặc `\boxed{}`, dùng so sánh số cho GSM8K và `math-verify` cho MATH.
-Mô hình nền dùng prompt chung ở `src/prompt.py`; R1-Distill được bọc bằng chat template
-riêng của tokenizer.
+[`results/e1/summary_table.csv`](results/e1/summary_table.csv). Gói Kaggle cần dùng là
+`SV1_E1_Kaggle_Package_v3_with_results.zip`: gói này kèm bốn file raw 500 câu hiện có để tái
+sử dụng mô hình nền; các dòng R1 dùng prompt cũ `r1_chat` sẽ được chạy lại với prompt
+`r1_boxed`. Trên Kaggle bật Internet và GPU T4, rồi chạy notebook v3 từ trên xuống; ước tính
+khoảng 1,7 giờ cho R1 trên một T4. Tải file results zip sau khi notebook hoàn tất và cập nhật
+bảng bên dưới từ `summary_table.csv`.
+
+Bảng dưới là kết quả lưu từ lần chạy v2; đặc biệt các số R1 chưa phải kết quả cuối với prompt
+mới. Không dùng các số này làm kết quả chính thức trước khi chạy notebook v3.
 
 | Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB (token) | Tỷ lệ đúng format |
 |---|---:|---:|---:|---:|---:|---:|
@@ -190,6 +198,8 @@ Kết quả gốc: [`results/e3/`](results/e3/) (`sft__*__raw.jsonl`, `summary_t
 ## Kết quả
 
 _Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GRPO không format, SFT) trên GSM8K và MATH-500, kèm giờ GPU và số mẫu huấn luyện. Sinh bằng `src/analysis/`._
+
+_Các hàng E1 bên dưới hiện vẫn là số liệu v2; cập nhật lại sau khi hoàn tất lần chạy Kaggle v3._
 
 | Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB | Đúng định dạng | Giờ GPU |
 |---|---|---|---|---|---|---|---|

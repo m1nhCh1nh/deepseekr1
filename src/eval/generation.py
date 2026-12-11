@@ -5,6 +5,9 @@ Prompt:
     (đúng prompt mà E2 và E3 dùng khi huấn luyện), đưa vào dạng văn bản thô.
   * DeepSeek-R1-Distill (mô hình tham chiếu): là chat model nên phải qua chat template
     (<｜User｜>...<｜Assistant｜><think>\\n). Đưa văn bản thô khiến nó sinh ngay "</answer><EOS>".
+    Lời dẫn theo khuyến nghị của DeepSeek cho bài toán: đáp án cuối đặt trong \\boxed{}.
+    Bản trước yêu cầu R1 dùng thẻ <answer>, khiến nó hay đóng phần suy luận bằng </answer>
+    thay vì </think> (18,7% mẫu GSM8K) và bị chấm là không có đáp án.
 
 Tốc độ: nhiều câu hỏi được gom vào một lô (đệm trái), thay vì sinh từng câu một.
 """
@@ -14,23 +17,13 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from src.prompt import build_prompt
 
 # Chỉ dùng cho R1-Distill (qua chat template).
-R1_USER_TEMPLATE = """Please reason step by step, and put your final answer within
-<answer>...</answer>.
-
-Problem:
-{problem}
-
-Respond in this format:
-<think>
-your reasoning
-</think>
-<answer>
-your final answer
-</answer>
-"""
+R1_USER_TEMPLATE = (
+    "{problem}\n"
+    "Please reason step by step, and put your final answer within \\boxed{{}}."
+)
 
 PROMPT_SHARED = "table1"     # src/prompt.py
-PROMPT_R1 = "r1_chat"
+PROMPT_R1 = "r1_boxed"       # bản trước: "r1_chat" (lời dẫn yêu cầu thẻ <answer>)
 
 
 def is_r1(tokenizer):
@@ -53,8 +46,11 @@ def build_prompt_text(tokenizer, problem):
     return build_prompt(problem), True
 
 
-def load_model(model_name, adapter=None, adapter_revision=None):
-    """Nạp mô hình lên một GPU. Có `adapter` thì nạp LoRA rồi gộp vào trọng số nền."""
+def load_model(model_name, adapter=None, adapter_revision=None, adapter_subfolder=None):
+    """Nạp mô hình lên một GPU. Có `adapter` thì nạp LoRA rồi gộp vào trọng số nền.
+
+    `adapter_subfolder`: thư mục con chứa adapter trong repo (vd "final", "checkpoint-100").
+    """
     tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=True)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -75,7 +71,8 @@ def load_model(model_name, adapter=None, adapter_revision=None):
 
     if adapter:
         from peft import PeftModel
-        model = PeftModel.from_pretrained(model, adapter, revision=adapter_revision)
+        extra = {k: v for k, v in (("revision", adapter_revision), ("subfolder", adapter_subfolder)) if v}
+        model = PeftModel.from_pretrained(model, adapter, **extra)
         model = model.merge_and_unload()      # gộp LoRA => tốc độ sinh như mô hình nền
     model.eval()
     return model, tokenizer

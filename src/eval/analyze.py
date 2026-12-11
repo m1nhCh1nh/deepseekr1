@@ -41,11 +41,12 @@ def load_rows(raw_path, limit):
     return rows[:limit] if limit else rows
 
 
+CURRENT_PROMPTS = {"table1", "r1_boxed"}      # khớp PROMPT_SHARED / PROMPT_R1 trong generation.py
+
+
 def usable(row):
-    """Bỏ kết quả của các bản mã cũ: R1 không qua chat template, mô hình nền dùng prompt riêng."""
-    if "finished" not in row:
-        return False
-    return "deepseek" in row["model"].lower() or row.get("prompt_id") == "table1"
+    """Bỏ kết quả của các bản mã cũ: mô hình nền dùng prompt riêng, R1 dùng lời dẫn <answer>."""
+    return "finished" in row and row.get("prompt_id") in CURRENT_PROMPTS
 
 
 _tok_cache = {}
