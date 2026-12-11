@@ -194,7 +194,59 @@ python -m src.eval.run --model base --adapter m1nhch1nh/qwen2.5-math-1.5b-sft-r1
 - Trên MATH-500, 44% số mẫu hết 1.024 token khi chưa ra đáp án, nên pass@1 ở giới hạn này thấp hơn mô hình nền. Đây là hạn chế của thiết lập, cần đọc cùng cột "mẫu tự kết thúc" (cột này thiên về bài dễ).
 - Epoch 2 hơn epoch 1 khoảng 2,7–2,9 điểm pass@1 trên cả hai bộ (so từng câu trên cùng 500 câu, khoảng tin cậy 95% không chứa 0).
 
-Kết quả gốc: [`results/e3/`](results/e3/) (`sft__*__raw.jsonl`, `summary_table.csv`, 5 biểu đồ); bản epoch 1 ở [`results/e3/epoch1/`](results/e3/epoch1/) để không lẫn vào bảng năm mô hình. Bản đánh giá ở 2.048 token chạy bằng [`notebooks/e3_eval_2048_kaggle.ipynb`](notebooks/e3_eval_2048_kaggle.ipynb), kết quả ghi vào `results_2048/e3/`.
+Kết quả gốc: [`results/e3/`](results/e3/) (`sft__*__raw.jsonl`, `summary_table.csv`, 5 biểu đồ); bản epoch 1 ở [`results/e3/epoch1/`](results/e3/epoch1/) để không lẫn vào bảng năm mô hình. Kết quả ở 2.048 token nằm ở mục ngay dưới.
+
+### Đánh giá SFT ở 2.048 token
+
+Cùng cấu hình như trên, chỉ tăng giới hạn sinh lên 2.048 token (notebook [`notebooks/e3_eval_2048_kaggle.ipynb`](notebooks/e3_eval_2048_kaggle.ipynb), kết quả gốc ở [`results_2048/e3/`](results_2048/e3/)). Mô hình nền và GRPO trong bảng vẫn là số ở 1.024 token, để tham chiếu.
+
+| Bộ | Chỉ số | SFT 1.024 | SFT 2.048 | Nền (1.024) | GRPO (1.024) |
+|---|---|---:|---:|---:|---:|
+| GSM8K | pass@1 | 0.767 | 0.771 | 0.727 | 0.775 |
+| GSM8K | cons@4 | 0.862 | 0.864 | 0.826 | 0.824 |
+| GSM8K | Bị cắt | 12.8% | 11.9% | 1.3% | 0.2% |
+| GSM8K | Token TB | 569 | 693 | 243 | 138 |
+| MATH-500 | pass@1 | 0.489 | 0.571 | 0.547 | 0.493 |
+| MATH-500 | cons@4 | 0.652 | 0.720 | 0.620 | 0.552 |
+| MATH-500 | Bị cắt | 44.2% | 30.0% | 12.4% | 2.8% |
+| MATH-500 | Token TB | 825 | 1.172 | 493 | 234 |
+
+- **MATH-500 tăng rõ khi có thêm token.** So từng câu trên cùng 500 câu, SFT ở 2.048 hơn SFT ở 1.024 là 8,2 điểm pass@1 (khoảng tin cậy 95%: 6,8 đến 9,7) và 6,8 điểm cons@4. Giới hạn 1.024 token đúng là nguyên nhân chính khiến SFT thấp ở bảng chính.
+- **So với mô hình nền trên MATH-500:** pass@1 hơn 2,4 điểm nhưng khoảng tin cậy chứa 0 (−0,5 đến +5,2); cons@4 hơn 10 điểm (5,8 đến 14,2). So sánh này chưa cùng điều kiện, vì mô hình nền mới chạy ở 1.024 token và cũng có 12,4% mẫu bị cắt.
+- **GSM8K gần như không đổi** (+0,4 điểm), vì các mẫu bị cắt ở đây không thiếu chỗ viết mà kẹt trong vòng lặp, ví dụ "Wait, wait, wait. Wait, wait, wait…" đến hết 2.048 token. Trong các mẫu bị cắt ở 2.048 token, 99% trên GSM8K và 89% trên MATH-500 lặp nguyên một đoạn 20 token từ ba lần trở lên. Tập huấn luyện không có lời giải nào kẹt như vậy.
+- **Tăng tiếp giới hạn token sẽ không giúp nhiều**, vì phần bị cắt còn lại chủ yếu là vòng lặp.
+- **Số "từ phản tư" ở 2.048 token bị thổi phồng** (khoảng 56 từ mỗi mẫu, so với 16–22 ở 1.024) do các vòng lặp "wait"; không nên đọc là mô hình tự kiểm tra nhiều hơn.
+- Tỷ lệ đúng trên mẫu tự kết thúc giảm từ 0.874 xuống 0.816 trên MATH-500, vì các mẫu giờ mới kịp viết xong (dài 1.024–2.048 token) thuộc bài khó hơn và chỉ đúng 58%.
+
+### Chặn vòng lặp khi sinh (thí nghiệm phụ)
+
+Mô hình SFT đôi khi kẹt trong vòng lặp ("Wait, wait, wait. Wait, wait, ...") đến hết giới hạn token: ở 2.048 token vẫn còn 12% số mẫu GSM8K và 30% số mẫu MATH-500 bị cắt, và hầu hết các mẫu đó lặp nguyên một đoạn 20 token từ ba lần trở lên. Tập huấn luyện không có vòng lặp nào như vậy; lời giải đúng cũng hiếm khi lặp (dưới 1% trên GSM8K, khoảng 6% trên MATH-500).
+
+`src/eval/run.py` có thêm tùy chọn `--no-repeat-ngram N` (mặc định 0 = tắt): một đoạn N token không được xuất hiện lần thứ ba trong phần mô hình viết ra. Đây là một cách giải mã khác với bảng chính, nên kết quả ghi vào thư mục riêng `results_norepeat/` và báo cáo thành bảng riêng.
+
+```bash
+python -m src.eval.run --model base --adapter m1nhch1nh/qwen2.5-math-1.5b-sft-r1 --tag sft_norepeat --limit 500 --no-repeat-ngram 20 --out results_norepeat/main
+```
+
+Notebook Kaggle chạy SFT (1.024 và 2.048 token), mô hình nền và hai mô hình GRPO với cùng tùy chọn này: [`notebooks/e3_eval_norepeat_kaggle.ipynb`](notebooks/e3_eval_norepeat_kaggle.ipynb).
+
+### Huấn luyện lại SFT theo hai hướng sửa dữ liệu (thí nghiệm phụ)
+
+Hai đặc điểm của tập `math-r1-2400` khớp với hai kiểu vòng lặp của mô hình SFT: 94% lời giải có từ "wait" (55% mẫu bị cắt trên GSM8K là vòng lặp "Wait, wait, wait…"), và mọi lời giải đều kết thúc trước 900 token (trên MATH-500, 51% vòng lặp bắt đầu sau token thứ 1.024). Hai thí nghiệm dưới đây thử sửa từng đặc điểm; mọi thiết lập khác giữ như `configs/sft.yaml`.
+
+| Hướng | Tập huấn luyện | Config | Khác lần chạy gốc ở |
+|---|---|---|---|
+| A – ít "wait" | [`m1nhch1nh/math-r1-lowwait-1409`](https://huggingface.co/datasets/m1nhch1nh/math-r1-lowwait-1409): lời giải có tối đa 1 từ "wait" | `configs/sft_lowwait.yaml` | 1.409 bài; 3 epoch (267 bước so với 300) |
+| B – lời giải dài | [`m1nhch1nh/math-r1-long-2400`](https://huggingface.co/datasets/m1nhch1nh/math-r1-long-2400): lời giải tới 1.900 token | `configs/sft_long.yaml` | `max_len` 2.048; lô 2 × tích lũy 8 |
+
+```bash
+python data/prepare_dataset.py --name math_r1_lowwait --max_wait 1
+python data/prepare_dataset.py --name math_r1_long --max_target_tokens 1900 --max_total_tokens 2048
+python src/sft/train_sft.py --config configs/sft_lowwait.yaml --hub_repo <user>/<adapter>
+python src/sft/train_sft.py --config configs/sft_long.yaml --hub_repo <user>/<adapter>
+```
+
+Notebook Kaggle huấn luyện cả hai (mỗi GPU một hướng) rồi đánh giá bằng cấu hình bảng chính: [`notebooks/e3_sft_v2_kaggle.ipynb`](notebooks/e3_sft_v2_kaggle.ipynb). Kết quả ghi vào `results_sftv2/`. Hai mô hình này học trên tập khác với GRPO nên không thay hàng SFT trong bảng năm mô hình.
 
 ## Kết quả
 
@@ -243,7 +295,7 @@ Giải thích của nhóm cho việc GRPO viết ngắn (suy ra từ log huấn 
 - Phần thưởng chỉ gồm đúng/sai và định dạng, nên lời giải ngắn gọn là cách dễ nhất để được thưởng. Độ dài trung bình giảm từ 329 xuống 195 token trong 300 bước.
 - 300 bước là ít so với bài báo gốc, nơi độ dài suy luận của R1-Zero chỉ tăng dần sau hàng nghìn bước.
 
-Kết luận ở quy mô này: GRPO và SFT cải thiện bài dễ nhưng chưa cải thiện bài khó. SFT bị giới hạn bởi 1.024 token; GRPO bị giới hạn bởi dữ liệu dễ và số bước ít. Nhận định về SFT cần lần đánh giá ở 2.048 token để xác nhận.
+Kết luận ở quy mô này: GRPO và SFT cải thiện bài dễ nhưng chưa cải thiện bài khó. SFT bị giới hạn bởi 1.024 token; GRPO bị giới hạn bởi dữ liệu dễ và số bước ít. Lần đánh giá SFT ở 2.048 token (mục "Đánh giá SFT ở 2.048 token") xác nhận nhận định về SFT: pass@1 trên MATH-500 tăng từ 0.489 lên 0.571.
 
 ## Demo
 

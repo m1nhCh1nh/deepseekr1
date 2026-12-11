@@ -102,3 +102,81 @@ def test_adapter_subfolder_is_passed_to_peft(monkeypatch):
     assert calls == {"adapter": "user/grpo", "kw": {"subfolder": "final"}}
     g.load_model("Qwen/Qwen2.5-Math-1.5B", adapter="user/sft", adapter_revision="abc")
     assert calls == {"adapter": "user/sft", "kw": {"revision": "abc"}}
+
+
+# ---------- LoopBreaker (chặn vòng lặp khi sinh) ----------
+
+def _run_breaker(prompt, generated, n, eos_ids=(), vocab=12):
+    """Đưa từng token vào như generate() làm; trả về danh sách token bị cấm ở mỗi bước."""
+    lb = g.LoopBreaker(n, len(prompt), eos_ids)
+    banned_per_step = []
+    for step in range(len(generated) + 1):
+        ids = torch.tensor([prompt + generated[:step]])
+        scores = lb(ids, torch.zeros(1, vocab))
+        banned_per_step.append(sorted(torch.nonzero(torch.isinf(scores[0])).flatten().tolist()))
+    return banned_per_step, lb
+
+
+def test_loop_breaker_allows_second_occurrence_blocks_third():
+    # Đoạn (1, 2, 3) với n=3: lần 1 và lần 2 được phép, lần 3 bị cấm ở token cuối.
+    gen = [1, 2, 3, 1, 2, 3, 1, 2]
+    banned, lb = _run_breaker([7, 7], gen, n=3)
+    assert banned[5] == []            # sau "1 2 3 1 2": token 3 mới xuất hiện 1 lần sau (1, 2)
+    assert banned[8] == [3]           # sau "... 1 2 3 1 2": (1, 2, 3) đã có 2 lần => cấm 3
+    assert lb.n_blocked >= 1
+
+
+def test_loop_breaker_ignores_prompt_tokens():
+    # Đề bài chứa sẵn (1, 2, 3) hai lần; phần sinh ra vẫn được viết (1, 2, 3) hai lần nữa.
+    banned, _ = _run_breaker([1, 2, 3, 1, 2, 3], [1, 2, 3, 1, 2], n=3)
+    assert all(b == [] for b in banned)
+
+
+def test_loop_breaker_matches_naive_counting():
+    import random
+    rnd = random.Random(0)
+    for _ in range(30):
+        n = rnd.choice([2, 3, 4])
+        gen = [rnd.randrange(3) for _ in range(40)]
+        banned, _ = _run_breaker([5], gen, n=n)
+        for step in range(len(gen) + 1):
+            seq = gen[:step]
+            expect = []
+            if len(seq) >= n - 1:
+                prefix = seq[len(seq) - (n - 1):]
+                for t in range(12):
+                    cand = prefix + [t]
+                    count = sum(seq[i:i + n] == cand for i in range(len(seq) - n + 1))
+                    if count >= g.LOOP_MAX_OCCURRENCES:
+                        expect.append(t)
+            assert banned[step] == expect, (n, step)
+
+
+def test_loop_breaker_leaves_finished_rows_alone():
+    # Sau EOS (9), hàng chỉ còn token đệm lặp lại; không được cấm gì nữa, và không bao giờ cấm EOS.
+    banned, _ = _run_breaker([5], [1, 2, 9, 9, 9, 9, 9, 9], n=2, eos_ids=[9])
+    assert all(b == [] for b in banned)
+
+
+def test_generate_batch_passes_loop_breaker_only_when_enabled():
+    seen = {}
+
+    class Spy(FakeModel):
+        def generate(self, input_ids, **kw):
+            seen["lp"] = kw.get("logits_processor")
+            return super().generate(input_ids, **kw)
+
+    tok = FakeTok("Qwen/Qwen2.5-Math-1.5B")
+    g.generate_batch(Spy(), tok, ["a"], n_samples=2, max_new_tokens=6)
+    assert seen["lp"] is None
+    g.generate_batch(Spy(), tok, ["a"], n_samples=2, max_new_tokens=6, no_repeat_ngram=20)
+    assert isinstance(seen["lp"][0], g.LoopBreaker) and seen["lp"][0].n == 20 and seen["lp"][0].prompt_len == 3
+
+
+def test_is_stale_separates_decoding_configs():
+    row = {"finished": [True], "prompt_id": "table1", "n_samples": 4, "max_new_tokens": 1024}
+    assert not is_stale(row, "table1", 4, 1024)                    # kết quả cũ không có trường này = tắt
+    assert is_stale(row, "table1", 4, 1024, no_repeat_ngram=20)
+    row["no_repeat_ngram"] = 20
+    assert is_stale(row, "table1", 4, 1024)
+    assert not is_stale(row, "table1", 4, 1024, no_repeat_ngram=20)
