@@ -1,0 +1,19 @@
+{
+  "source": "rasbt/math_distill/data/deepseek-r1-math-train.json",
+  "n_raw": 12000,
+  "n_duplicate": 1,
+  "n_missing_field_or_boxed": 41,
+  "n_too_long": 8353,
+  "n_r1_wrong": 27,
+  "max_wait": 1,
+  "n_too_many_wait": 2169,
+  "n_passed_all_filters": 1409,
+  "n_final": 1409,
+  "seed": 42,
+  "tokenizer": "Qwen/Qwen2.5-Math-1.5B",
+  "max_target_tokens": 900,
+  "max_total_tokens": 1024,
+  "target_tokens_mean": 546.9,
+  "target_tokens_median": 538,
+  "target_tokens_max": 898
+}

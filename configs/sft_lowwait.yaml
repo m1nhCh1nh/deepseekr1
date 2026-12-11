@@ -1,0 +1,26 @@
+# E3 - thí nghiệm phụ A: SFT trên tập ít "wait" (lời giải R1 có tối đa 1 từ "wait").
+# Khác configs/sft.yaml ở: dataset, epochs (3 thay vì 2, vì tập chỉ có 1.409 bài: 267 bước so với 300), output_dir.
+model_name: Qwen/Qwen2.5-Math-1.5B
+# Tên dataset trên Hugging Face Hub (hoặc đường dẫn file .jsonl cục bộ)
+dataset: m1nhch1nh/math-r1-lowwait-1409
+max_samples: null        # đặt 100 để chạy thử
+max_len: 1024
+epochs: 3
+batch_size: 4
+grad_accum: 4            # lô hiệu dụng = 16
+lr: 1.0e-4               # giảm theo cosine
+warmup_ratio: 0.05
+weight_decay: 0.0
+max_grad_norm: 1.0
+fp16: true
+gradient_checkpointing: true    # bắt buộc trên T4 16GB: tắt thì hết VRAM ở lô 4 × 1024 token
+seed: 42
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+output_dir: outputs/sft_lowwait
+hub_repo: null           # vd <user>/qwen2.5-math-1.5b-sft-r1, cần HF_TOKEN
+log_every: 10
+n_preview: 3             # số câu sinh thử sau khi huấn luyện

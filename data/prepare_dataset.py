@@ -1,6 +1,7 @@
 import argparse
 import json
 import random
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -60,10 +61,16 @@ def main():
     ap.add_argument("--n", type=int, default=2400)
     ap.add_argument("--max_target_tokens", type=int, default=900)
     ap.add_argument("--max_total_tokens", type=int, default=1024)
+    ap.add_argument("--max_wait", type=int, default=None,
+                    help="Bỏ bài mà lời giải R1 có nhiều hơn số này từ 'wait' (mặc định: không lọc)")
+    ap.add_argument("--name", default="math_r1",
+                    help="Tên tập, dùng đặt tên file đầu ra (để không ghi đè tập math_r1 gốc)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out_dir", default=str(ROOT / "data" / "processed"))
     ap.add_argument("--push", default=None, help="Tên repo dataset trên Hub, vd user/math-r1-2400")
     args = ap.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):  # console Windows mặc định không in được tiếng Việt
+        sys.stdout.reconfigure(encoding="utf-8")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -80,7 +87,7 @@ def main():
     tok = AutoTokenizer.from_pretrained(args.tokenizer)
 
     seen, cands = set(), []
-    n_dup = n_missing = n_long = n_wrong = 0
+    n_dup = n_missing = n_long = n_wrong = n_wait = 0
     for i, ex in enumerate(raw):
         problem = (ex.get("problem") or "").strip()
         gold = (ex.get("gtruth_answer") or "").strip()
@@ -104,6 +111,10 @@ def main():
         if not is_correct(r1_answer, gold):
             n_wrong += 1
             continue
+        waits = len(re.findall(r"\bwait\b", completion, flags=re.I))
+        if args.max_wait is not None and waits > args.max_wait:
+            n_wait += 1
+            continue
         cands.append(
             {
                 "source_index": i,
@@ -114,6 +125,7 @@ def main():
                 "r1_answer": r1_answer,
                 "n_prompt_tokens": n_prompt,
                 "n_target_tokens": n_target,
+                **({"n_wait": waits} if args.max_wait is not None else {}),
             }
         )
         if (i + 1) % 2000 == 0:
@@ -131,6 +143,7 @@ def main():
             "n_missing_field_or_boxed": n_missing,
             "n_too_long": n_long,
             "n_r1_wrong": n_wrong,
+            **({"max_wait": args.max_wait, "n_too_many_wait": n_wait} if args.max_wait is not None else {}),
             "n_passed_all_filters": len(cands),
             "n_final": len(final),
             "seed": args.seed,
@@ -143,11 +156,12 @@ def main():
         }
     )
 
-    out_file = out_dir / f"math_r1_{len(final)}.jsonl"
+    out_file = out_dir / f"{args.name}_{len(final)}.jsonl"
+    stats_file = out_dir / ("stats.json" if args.name == "math_r1" else f"stats_{args.name}.json")
     with out_file.open("w", encoding="utf-8") as f:
         for x in final:
             f.write(json.dumps(x, ensure_ascii=False) + "\n")
-    (out_dir / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False), encoding="utf-8")
+    stats_file.write_text(json.dumps(stats, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(stats, indent=2, ensure_ascii=False))
     print(f"Đã ghi {out_file}")
 

@@ -194,7 +194,7 @@ def evaluate_dataset(model, tokenizer, model_name, rows, dataset_name,
 
 def run_one_model(model_name, mode, out_dir, seed, limit=None, n_samples=4, max_new_tokens=1024,
                   adapter=None, adapter_revision=None, tag=None, batch_seqs=32, hub=None,
-                  adapter_subfolder=None, no_repeat_ngram=0):
+                  adapter_subfolder=None, no_repeat_ngram=0, datasets=None):
     label = tag or model_name
     where = f" + adapter {adapter}" + (f"/{adapter_subfolder}" if adapter_subfolder else "") if adapter else ""
     print(f"\nLoading model: {model_name}{where}", flush=True)
@@ -214,6 +214,11 @@ def run_one_model(model_name, mode, out_dir, seed, limit=None, n_samples=4, max_
         ]
     else:
         raise ValueError("mode must be main or extended")
+    if datasets:
+        unknown = set(datasets) - {t[0] for t in tasks}
+        if unknown:
+            raise ValueError(f"--datasets không hợp lệ: {sorted(unknown)}")
+        tasks = [t for t in tasks if t[0] in datasets]
 
     for ds_name, rows, n, max_tokens in tasks:
         evaluate_dataset(model, tokenizer, label, rows, ds_name, n, max_tokens,
@@ -247,6 +252,8 @@ def main():
     parser.add_argument("--no-repeat-ngram", type=int, default=0,
                         help="chặn vòng lặp: không cho một đoạn N token sinh ra lặp lần thứ ba "
                              "(0 = tắt; khuyến nghị 20). Ghi vào thư mục --out riêng")
+    parser.add_argument("--datasets", default=None,
+                        help="chỉ chạy các bộ này, cách nhau bằng dấu phẩy (vd math500). Mặc định: tất cả")
     parser.add_argument("--hub-results", default=None,
                         help="dataset repo trên Hub để sao lưu kết quả, vd <user>/r1-repro-results")
     args = parser.parse_args()
@@ -266,7 +273,8 @@ def main():
                       adapter=args.adapter, adapter_revision=args.adapter_revision,
                       tag=args.tag, batch_seqs=args.batch_seqs, hub=hub,
                       adapter_subfolder=args.adapter_subfolder,
-                      no_repeat_ngram=args.no_repeat_ngram)
+                      no_repeat_ngram=args.no_repeat_ngram,
+                      datasets=args.datasets.split(",") if args.datasets else None)
 
 
 if __name__ == "__main__":

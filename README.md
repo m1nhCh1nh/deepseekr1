@@ -230,6 +230,24 @@ python -m src.eval.run --model base --adapter m1nhch1nh/qwen2.5-math-1.5b-sft-r1
 
 Notebook Kaggle chạy SFT (1.024 và 2.048 token), mô hình nền và hai mô hình GRPO với cùng tùy chọn này: [`notebooks/e3_eval_norepeat_kaggle.ipynb`](notebooks/e3_eval_norepeat_kaggle.ipynb).
 
+### Huấn luyện lại SFT theo hai hướng sửa dữ liệu (thí nghiệm phụ)
+
+Hai đặc điểm của tập `math-r1-2400` khớp với hai kiểu vòng lặp của mô hình SFT: 94% lời giải có từ "wait" (55% mẫu bị cắt trên GSM8K là vòng lặp "Wait, wait, wait…"), và mọi lời giải đều kết thúc trước 900 token (trên MATH-500, 51% vòng lặp bắt đầu sau token thứ 1.024). Hai thí nghiệm dưới đây thử sửa từng đặc điểm; mọi thiết lập khác giữ như `configs/sft.yaml`.
+
+| Hướng | Tập huấn luyện | Config | Khác lần chạy gốc ở |
+|---|---|---|---|
+| A – ít "wait" | [`m1nhch1nh/math-r1-lowwait-1409`](https://huggingface.co/datasets/m1nhch1nh/math-r1-lowwait-1409): lời giải có tối đa 1 từ "wait" | `configs/sft_lowwait.yaml` | 1.409 bài; 3 epoch (267 bước so với 300) |
+| B – lời giải dài | [`m1nhch1nh/math-r1-long-2400`](https://huggingface.co/datasets/m1nhch1nh/math-r1-long-2400): lời giải tới 1.900 token | `configs/sft_long.yaml` | `max_len` 2.048; lô 2 × tích lũy 8 |
+
+```bash
+python data/prepare_dataset.py --name math_r1_lowwait --max_wait 1
+python data/prepare_dataset.py --name math_r1_long --max_target_tokens 1900 --max_total_tokens 2048
+python src/sft/train_sft.py --config configs/sft_lowwait.yaml --hub_repo <user>/<adapter>
+python src/sft/train_sft.py --config configs/sft_long.yaml --hub_repo <user>/<adapter>
+```
+
+Notebook Kaggle huấn luyện cả hai (mỗi GPU một hướng) rồi đánh giá bằng cấu hình bảng chính: [`notebooks/e3_sft_v2_kaggle.ipynb`](notebooks/e3_sft_v2_kaggle.ipynb). Kết quả ghi vào `results_sftv2/`. Hai mô hình này học trên tập khác với GRPO nên không thay hàng SFT trong bảng năm mô hình.
+
 ## Kết quả
 
 _Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GRPO không format, SFT) trên GSM8K và MATH-500, kèm giờ GPU và số mẫu huấn luyện. Sinh bằng `src/analysis/`._
