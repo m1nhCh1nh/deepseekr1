@@ -7,6 +7,8 @@ Ví dụ:
   python -m src.eval.run --model base --adapter LeSinh666/r1-mini-grpo --adapter-subfolder final \\
          --tag grpo --out results/e2                       # GRPO (adapter nằm trong thư mục con)
   python -m src.eval.run --mode extended --model both      # 100 bài MATH-500 + AIME, k=16, 2048 token
+  python -m src.eval.run --model base --adapter <user>/<adapter> --tag sft_norepeat \\
+         --no-repeat-ngram 20 --out results_norepeat/e3    # bật chặn vòng lặp (thư mục kết quả riêng)
 
 Mỗi câu được ghi ngay vào <out>/<nhãn>__<dataset>__raw.jsonl. Chạy lại cùng lệnh thì các
 câu đã xong được bỏ qua. Thêm --hub-results <user>/<repo> để sao lưu file kết quả lên
@@ -47,12 +49,14 @@ def append_jsonl(path, obj):
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
-def is_stale(row, pid, n_samples, max_new_tokens):
+def is_stale(row, pid, n_samples, max_new_tokens, no_repeat_ngram=0):
     """Dòng kết quả không dùng lại được: sinh bằng prompt cũ hoặc cấu hình khác."""
     if "finished" not in row:                      # bản rất cũ (R1 không qua chat template)
         return True
     if row.get("prompt_id", "r1_chat" if "deepseek" in row.get("model", "").lower() else None) != pid:
         return True                                # prompt cũ: mô hình nền (prompt riêng), R1 (lời dẫn <answer>)
+    if (row.get("no_repeat_ngram") or 0) != (no_repeat_ngram or 0):
+        return True                                # cách giải mã khác (có/không chặn vòng lặp)
     return row.get("n_samples") != n_samples or row.get("max_new_tokens") != max_new_tokens
 
 
@@ -105,7 +109,7 @@ def _generate_safe(model, tokenizer, problems, **kw):
 
 def evaluate_dataset(model, tokenizer, model_name, rows, dataset_name,
                      n_samples, max_new_tokens, output_dir, temperature=0.6,
-                     top_p=0.95, seed=42, batch_seqs=32, meta=None, hub=None):
+                     top_p=0.95, seed=42, batch_seqs=32, meta=None, hub=None, no_repeat_ngram=0):
     """`model_name` là nhãn ghi vào kết quả (tên mô hình, hoặc tag như 'sft')."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -114,7 +118,7 @@ def evaluate_dataset(model, tokenizer, model_name, rows, dataset_name,
         hub.pull(raw_path)
     pid = prompt_id(tokenizer)
     done = {q: r for q, r in read_done(raw_path).items()
-            if not is_stale(r, pid, n_samples, max_new_tokens)}
+            if not is_stale(r, pid, n_samples, max_new_tokens, no_repeat_ngram)}
 
     todo = [r for r in rows if r["id"] not in done]
     running = [done[r["id"]]["metrics"]["pass@1"] for r in rows if r["id"] in done]
@@ -134,7 +138,8 @@ def evaluate_dataset(model, tokenizer, model_name, rows, dataset_name,
         started = time.time()
         gens = _generate_safe(model, tokenizer, [r["problem"] for r in batch],
                               n_samples=n_samples, max_new_tokens=max_new_tokens,
-                              temperature=temperature, top_p=top_p)
+                              temperature=temperature, top_p=top_p,
+                              no_repeat_ngram=no_repeat_ngram)
         per_q_seconds = (time.time() - started) / len(batch)
 
         for row, gen in zip(batch, gens):
@@ -171,6 +176,7 @@ def evaluate_dataset(model, tokenizer, model_name, rows, dataset_name,
                 "temperature": temperature,
                 "top_p": top_p,
                 "max_new_tokens": max_new_tokens,
+                "no_repeat_ngram": no_repeat_ngram,   # 0 = không chặn vòng lặp
                 "seed": batch_seed,
                 "batch_questions": len(batch),
                 "elapsed_seconds": round(per_q_seconds, 3),
@@ -188,7 +194,7 @@ def evaluate_dataset(model, tokenizer, model_name, rows, dataset_name,
 
 def run_one_model(model_name, mode, out_dir, seed, limit=None, n_samples=4, max_new_tokens=1024,
                   adapter=None, adapter_revision=None, tag=None, batch_seqs=32, hub=None,
-                  adapter_subfolder=None):
+                  adapter_subfolder=None, no_repeat_ngram=0):
     label = tag or model_name
     where = f" + adapter {adapter}" + (f"/{adapter_subfolder}" if adapter_subfolder else "") if adapter else ""
     print(f"\nLoading model: {model_name}{where}", flush=True)
@@ -212,7 +218,8 @@ def run_one_model(model_name, mode, out_dir, seed, limit=None, n_samples=4, max_
     for ds_name, rows, n, max_tokens in tasks:
         evaluate_dataset(model, tokenizer, label, rows, ds_name, n, max_tokens,
                          out_dir, temperature=0.6, top_p=0.95, seed=seed,
-                         batch_seqs=batch_seqs, meta=meta, hub=hub)
+                         batch_seqs=batch_seqs, meta=meta, hub=hub,
+                         no_repeat_ngram=no_repeat_ngram)
 
     del model, tokenizer
     gc.collect()
@@ -237,6 +244,9 @@ def main():
     parser.add_argument("--max-new-tokens", type=int, default=1024)
     parser.add_argument("--batch-seqs", type=int, default=32,
                         help="số chuỗi sinh cùng lúc (= số câu mỗi lô × số mẫu). Giảm nếu hết VRAM")
+    parser.add_argument("--no-repeat-ngram", type=int, default=0,
+                        help="chặn vòng lặp: không cho một đoạn N token sinh ra lặp lần thứ ba "
+                             "(0 = tắt; khuyến nghị 20). Ghi vào thư mục --out riêng")
     parser.add_argument("--hub-results", default=None,
                         help="dataset repo trên Hub để sao lưu kết quả, vd <user>/r1-repro-results")
     args = parser.parse_args()
@@ -255,7 +265,8 @@ def main():
                       args.limit, args.n_samples, args.max_new_tokens,
                       adapter=args.adapter, adapter_revision=args.adapter_revision,
                       tag=args.tag, batch_seqs=args.batch_seqs, hub=hub,
-                      adapter_subfolder=args.adapter_subfolder)
+                      adapter_subfolder=args.adapter_subfolder,
+                      no_repeat_ngram=args.no_repeat_ngram)
 
 
 if __name__ == "__main__":
