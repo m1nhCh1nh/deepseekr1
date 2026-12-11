@@ -212,6 +212,39 @@ _Hàng R1 còn trống vì các câu trả lời R1 hiện có dùng prompt cũ 
 | GRPO không format (E2) | 0.738 | 0.812 | 0.471 | 0.564 | 237 | 0.882 | 7.85 |
 | SFT (E3) | 0.767 | 0.862 | 0.489 | 0.652 | 697 | 0.715 | 1.12 |
 
+### Vì sao GRPO và SFT thấp hơn mô hình nền trên MATH-500
+
+Trên GSM8K cả GRPO và SFT đều hơn mô hình nền, nhưng trên MATH-500 cả hai thấp hơn khoảng 5–6 điểm pass@1. Hai mô hình thua vì hai lý do khác nhau. Các số dưới đây tính lại từ những câu trả lời đã lưu (`*__math500__raw.jsonl`), 2.000 mẫu mỗi mô hình.
+
+| Mô hình | Đúng | Sai, đã viết xong | Bị cắt ở 1.024 token | Token TB |
+|---|---:|---:|---:|---:|
+| Qwen2.5-Math-1.5B (nền) | 0.547 | 0.337 | 0.116 | 493 |
+| GRPO | 0.493 | 0.479 | 0.028 | 234 |
+| GRPO không format | 0.471 | 0.467 | 0.062 | 309 |
+| SFT | 0.488 | 0.070 | 0.442 | 825 |
+
+- **SFT hết token trước khi ra đáp án.** Chỉ 7% số mẫu viết xong mà sai; 44% bị cắt ở 1.024 token. SFT học kiểu suy luận dài của R1 nên bài khó không kịp kết thúc. Trên các mẫu tự kết thúc, SFT đúng 87%.
+- **GRPO viết quá ngắn ở bài khó.** GRPO gần như không bị cắt và đúng định dạng 91%, nhưng 48% số mẫu viết xong mà sai. Ở những câu mô hình nền đúng còn GRPO sai, GRPO viết trung bình 232 token, mô hình nền viết 529.
+
+Chia 500 câu thành bốn nhóm bằng nhau theo độ dài lời giải của mô hình nền (thước đo gần đúng cho độ khó), mỗi ô là pass@1 và token trung bình:
+
+| Nhóm | Nền | GRPO | SFT |
+|---|---|---|---|
+| 1 (dễ nhất) | 0.716 (212) | 0.736 (132) | 0.778 (650) |
+| 2 | 0.648 (358) | 0.618 (169) | 0.624 (772) |
+| 3 | 0.532 (543) | 0.424 (216) | 0.426 (887) |
+| 4 (khó nhất) | 0.292 (860) | 0.194 (417) | 0.126 (990) |
+
+Ở nhóm dễ nhất, GRPO và SFT đều hơn mô hình nền, khớp với kết quả GSM8K. Khoảng cách chỉ xuất hiện ở hai nhóm khó. Theo chủ đề, SFT hơn mô hình nền ở algebra (0.704 so với 0.663), prealgebra và geometry, và thua nhiều nhất ở intermediate algebra (0.229 so với 0.407).
+
+Giải thích của nhóm cho việc GRPO viết ngắn (suy ra từ log huấn luyện, chưa có thí nghiệm kiểm chứng riêng):
+
+- Tập huấn luyện chỉ giữ bài có lời giải ngắn (tổng tối đa 1.024 token) nên thiên về bài dễ, và GRPO sinh tối đa 768 token khi huấn luyện.
+- Phần thưởng chỉ gồm đúng/sai và định dạng, nên lời giải ngắn gọn là cách dễ nhất để được thưởng. Độ dài trung bình giảm từ 329 xuống 195 token trong 300 bước.
+- 300 bước là ít so với bài báo gốc, nơi độ dài suy luận của R1-Zero chỉ tăng dần sau hàng nghìn bước.
+
+Kết luận ở quy mô này: GRPO và SFT cải thiện bài dễ nhưng chưa cải thiện bài khó. SFT bị giới hạn bởi 1.024 token; GRPO bị giới hạn bởi dữ liệu dễ và số bước ít. Nhận định về SFT cần lần đánh giá ở 2.048 token để xác nhận.
+
 ## Demo
 
 _Notebook chạy một câu hỏi qua các mô hình và hiển thị phản hồi cạnh nhau, kèm sẵn bản kết quả đã chạy trước._
