@@ -133,15 +133,18 @@ python -m src.analysis.analyze --limit 500
 ### Thí nghiệm mở rộng E1 ở 2.048 token
 
 Notebook riêng [`notebooks/e1_eval_2048_kaggle.ipynb`](notebooks/e1_eval_2048_kaggle.ipynb)
-tăng giới hạn sinh từ 1.024 lên 2.048 token, giữ nguyên prompt v3, 500 câu mỗi bộ và 4 mẫu
-mỗi câu. Mặc định chỉ chạy lại R1-Distill để xem giới hạn 1.024 đã ảnh hưởng kết quả R1 ra sao;
-kết quả được lưu trong `results_2048/e1/`, không ghi đè E1 chính. Đây là đánh giá, không phải
-huấn luyện. Trên Kaggle dùng cùng input `SV1_E1_Kaggle_Package_v3_with_results.zip`, bật
-Internet/GPU T4, rồi chạy notebook từ trên xuống và tải `SV1_E1_Results_2048.zip`.
+đánh giá DeepSeek bằng prompt v3 `r1_boxed` ở 2.048 token, với 500 câu mỗi bộ và 4 mẫu mỗi câu.
+Notebook nhập lại raw Qwen 2.048 đã có trong file
+`sv1_e1_kaggle-20261212T021757Z-1-001.zip`, rồi chỉ sinh DeepSeek mới; các output DeepSeek cũ
+`r1_chat` trong ZIP bị bỏ qua. Kết quả tổng hợp sẽ gồm Qwen đã nhập và DeepSeek v3, nằm trong
+`results_2048/e1/` và không ghi đè E1 chính. Đây là đánh giá, không phải huấn luyện.
 
-Nếu cần so sánh Qwen nền và R1 **cùng** giới hạn 2.048, bỏ comment job `base` trong cell cấu
-hình để notebook cũng sinh lại Qwen ở 2.048; không so trực tiếp R1-2.048 với Qwen-1.024 như
-thể chúng cùng cấu hình. Chưa có kết quả 2.048 trong repo cho đến khi lượt Kaggle này hoàn tất.
+Trên Kaggle bật Internet/GPU T4, thêm làm Input một Dataset có ZIP nói trên, mở notebook và chạy
+từ trên xuống. Cuối cùng tải `SV1_E1_Results_2048.zip`. Qwen không bị chạy lại; chỉ dùng dữ liệu
+Qwen đủ 500 câu, 4 mẫu, `table1`, T=0.6, top-p=0.95 và giới hạn 2.048 token. DeepSeek được sinh
+lại với prompt v3 để tránh trộn output `r1_chat` cũ với `r1_boxed` mới. Mặc định `BATCH_SEQS=32`
+để khớp nhóm batch của Qwen; nếu CUDA OOM ở smoke/main, đổi batch thành 8 ở cả lệnh smoke lẫn
+cell cấu hình rồi chạy lại.
 
 ## E2: GRPO (SV2)
 
