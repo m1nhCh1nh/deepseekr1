@@ -142,9 +142,8 @@ Notebook nhập lại raw Qwen 2.048 đã có trong file
 Trên Kaggle bật Internet/GPU T4, thêm làm Input một Dataset có ZIP nói trên, mở notebook và chạy
 từ trên xuống. Cuối cùng tải `SV1_E1_Results_2048.zip`. Qwen không bị chạy lại; chỉ dùng dữ liệu
 Qwen đủ 500 câu, 4 mẫu, `table1`, T=0.6, top-p=0.95 và giới hạn 2.048 token. DeepSeek được sinh
-lại với prompt v3 để tránh trộn output `r1_chat` cũ với `r1_boxed` mới. Mặc định `BATCH_SEQS=32`
-để khớp nhóm batch của Qwen; nếu CUDA OOM ở smoke/main, đổi batch thành 8 ở cả lệnh smoke lẫn
-cell cấu hình rồi chạy lại.
+lại với prompt v3 để tránh trộn output `r1_chat` cũ với `r1_boxed` mới. Notebook đặt
+`BATCH_SEQS=8` để giảm VRAM khi DeepSeek sinh dài trên GPU T4.
 
 ## E2: GRPO (SV2)
 
