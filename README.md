@@ -147,11 +147,24 @@ lại với prompt v3 để tránh trộn output `r1_chat` cũ với `r1_boxed` 
 
 ## E2: GRPO (SV2)
 
-Cấu hình chốt: 8 câu × G=4, 300 bước, tối đa 768 token, nhiệt độ 1.0, LoRA r=16, learning rate 1e-5. Ablation bỏ phần thưởng format, 300 bước.
+E2 kiểm tra GRPO có giúp `Qwen/Qwen2.5-Math-1.5B` giải toán chính xác hơn, suy luận dài hơn và dùng nhiều từ phản tư hơn hay không. Hai adapter LoRA (r=16) học từ đề và đáp án của `m1nhch1nh/math-r1-2400`. Mỗi bước so sánh 4 phản hồi cho từng đề trong lô 8 đề. Main thưởng cả đáp án đúng và định dạng, Ablation chỉ thưởng đáp án đúng. Cả hai đã chạy 300 bước, tối đa 768 token, T=1.0, LR 1e-5.
 
-**Chạy trên Kaggle:** mở [`notebooks/e2_grpo_kaggle.ipynb`](notebooks/e2_grpo_kaggle.ipynb), bật GPU T4 x2 và Internet, thêm secret `HF_TOKEN`.
-- Chạy thử: **Cell 1-4 = chạy thử 20 bước**
-- Chạy chính: **Save Version → Save & Run All**.
+Đánh giá theo thiết lập chung ở 1.024 token, 500 câu mỗi bộ và 4 mẫu mỗi câu. Số liệu từ [bảng tổng hợp](results/summary_table.csv).
+
+| Bộ | Mô hình | pass@1 | cons@4 | Đúng định dạng |
+|---|---|---:|---:|---:|
+| GSM8K | Base | 0.727 | 0.826 | 0.102 |
+| GSM8K | Main | 0.7745 | 0.824 | 0.979 |
+| GSM8K | Ablation | 0.7375 | 0.812 | 0.943 |
+| MATH-500 | Base | 0.547 | 0.620 | 0.034 |
+| MATH-500 | Main | 0.493 | 0.552 | 0.9125 |
+| MATH-500 | Ablation | 0.471 | 0.564 | 0.8205 |
+
+Main tăng pass@1 trên GSM8K nhưng giảm trên MATH-500 so với Base. Main hơn Ablation về pass@1 và định dạng trên cả hai bộ, còn Ablation nhỉnh hơn về cons@4 trên MATH-500. Sau GRPO, lời giải ngắn hơn và ít từ phản tư hơn.
+
+Trong [năm ví dụ trước và sau GRPO](docs/grpo_notes.md), Main thực hiện đủ hai phép chia ở bài đếm bóng và tách rõ đáp án ở bài đổi đơn vị. Ở bài bình phương của một tổng, Main nhận ra hằng đẳng thức nhưng ghi sai kết quả cuối.
+
+**Chạy trên Kaggle:** bật GPU T4 x2 và Internet, thêm secret `HF_TOKEN`. Dùng các lệnh dưới cho bảng chính. Hai notebook [huấn luyện](notebooks/e2_grpo_kaggle.ipynb) và [đánh giá](notebooks/e2_eval.ipynb) hiện dùng tập `math-unfiltered-2400` của [thí nghiệm phụ](results/e2_unfiltered/).
 
 **Chạy bằng dòng lệnh:**
 
