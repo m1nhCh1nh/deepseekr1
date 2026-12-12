@@ -98,13 +98,13 @@ cũ để tham khảo, không dùng làm notebook chạy lại theo bộ chấm 
 
 Lần chạy Kaggle v3 đã hoàn tất. Prompt R1 yêu cầu đáp án trong `\boxed{}` (thay cho `<answer>`),
 và bộ chấm xử lý các câu trả lời đã kết thúc dù thiếu thẻ đóng `</think>`. Raw JSONL, bảng CSV
-và 5 biểu đồ của lần chạy nằm trong [`results/e1/`](results/e1/); các số chi tiết dưới đây lấy
-từ [`summary_table.csv`](results/e1/summary_table.csv) trong backup Kaggle bạn cung cấp.
+và các biểu đồ nằm trong [`results/e1/`](results/e1/). Các metric hiệu năng được giữ theo lần
+chạy Kaggle; riêng `format_accuracy` được tính lại offline từ raw JSONL theo format của từng prompt.
 
-| Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB (token) | Tỷ lệ đúng format |
+| Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB (token) | Format accuracy (GSM8K / MATH-500) |
 |---|---:|---:|---:|---:|---:|---:|
-| Qwen2.5-Math-1.5B (nền) | 0.727 | 0.826 | 0.547 | 0.620 | 368 | 0.068 |
-| DeepSeek-R1-Distill-Qwen-1.5B | 0.284 | 0.502 | 0.038 | 0.070 | 993 | 0.000 |
+| Qwen2.5-Math-1.5B (nền) | 0.727 | 0.826 | 0.547 | 0.620 | 368 | 0.102 / 0.034 |
+| DeepSeek-R1-Distill-Qwen-1.5B | 0.284 | 0.502 | 0.038 | 0.070 | 993 | 0.2895 / 0.035 |
 
 | Mô hình | Bộ | pass@1 (95% CI) | cons@1 | cons@4 | pass@1 mẫu tự kết thúc | Bị cắt ở 1.024 token | Token TB |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -114,9 +114,14 @@ từ [`summary_table.csv`](results/e1/summary_table.csv) trong backup Kaggle b�
 | R1-Distill | MATH-500 | 0.038 (0.028–0.050) | 0.038 | 0.070 | 1.000 | 96.6% | 1020.056 |
 
 R1 bị cắt nhiều ở giới hạn 1.024 token, đặc biệt trên MATH-500. `pass@1_finished_only` chỉ
-tính các mẫu tự kết thúc nên không thay thế `pass@1` trên toàn bộ mẫu. R1 có `format_accuracy`
-bằng 0 là phù hợp với prompt v3: prompt yêu cầu đáp án trong `\boxed{}`, không yêu cầu thẻ
-`<answer>`.
+tính các mẫu tự kết thúc nên không thay thế `pass@1` trên toàn bộ mẫu. `format_accuracy` được
+tính theo format mà prompt yêu cầu: thẻ `<think>/<answer>` cho prompt `table1`, và một đáp án
+không rỗng trong `\boxed{}` cho prompt `r1_boxed`. Vì vậy format của DeepSeek là 0.2895 trên
+GSM8K và 0.035 trên MATH-500; các giá trị pass@1 và cons@k không đổi. Notebook hiệu chỉnh và
+các output đã lưu tại [`notebooks/e1_format_accuracy_colab.ipynb`](notebooks/e1_format_accuracy_colab.ipynb),
+[`summary_table_format_corrected.csv`](results/e1/summary_table_format_corrected.csv),
+[`format_accuracy_counts.csv`](results/e1/format_accuracy_counts.csv) và
+[`format_accuracy_corrected.png`](results/e1/format_accuracy_corrected.png).
 
 Để tạo lại bảng và biểu đồ tổng hợp E1:
 
