@@ -1,0 +1,48 @@
+{
+  "experiment": "e3_sft",
+  "config": {
+    "model_name": "Qwen/Qwen2.5-Math-1.5B",
+    "dataset": "m1nhch1nh/math-r1-long-2400",
+    "max_samples": null,
+    "max_len": 2048,
+    "epochs": 2,
+    "batch_size": 2,
+    "grad_accum": 8,
+    "lr": 0.0001,
+    "warmup_ratio": 0.05,
+    "weight_decay": 0.0,
+    "max_grad_norm": 1.0,
+    "fp16": true,
+    "gradient_checkpointing": true,
+    "seed": 42,
+    "lora": {
+      "r": 16,
+      "alpha": 32,
+      "dropout": 0.05,
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    },
+    "output_dir": "/kaggle/working/sft_long",
+    "hub_repo": "m1nhch1nh/qwen2.5-math-1.5b-sft-r1-long",
+    "log_every": 10,
+    "n_preview": 3,
+    "longest_first": false
+  },
+  "commit": "0266ae73f07accf03a726c3b112a381149f83f09",
+  "n_samples": 2400,
+  "n_truncated": 0,
+  "optimizer_steps": 300,
+  "train_seconds": 6337.9,
+  "gpu_hours": 1.761,
+  "gpu": "Tesla T4",
+  "peak_vram_gb": 11.25,
+  "base_dtype": "torch.float16",
+  "torch": "2.11.0+cu130"
+}

@@ -1,0 +1,622 @@
+{
+  "model_name": "Qwen/Qwen2.5-Math-1.5B",
+  "dataset": "m1nhch1nh/math-r1-long-2400",
+  "max_samples": null,
+  "max_len": 2048,
+  "epochs": 2,
+  "batch_size": 2,
+  "grad_accum": 8,
+  "lr": 0.0001,
+  "warmup_ratio": 0.05,
+  "weight_decay": 0.0,
+  "max_grad_norm": 1.0,
+  "fp16": true,
+  "gradient_checkpointing": true,
+  "seed": 42,
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "output_dir": "/kaggle/working/sft_long",
+  "hub_repo": "m1nhch1nh/qwen2.5-math-1.5b-sft-r1-long",
+  "log_every": 10,
+  "n_preview": 3,
+  "longest_first": false
+}
+2400 mẫu, 0 mẫu bị cắt ở 2048 token
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<03:46,  1.49it/s]Loading weights:  43%|████▎     | 147/338 [00:00<00:00, 251.57it/s]Loading weights:  66%|██████▋   | 224/338 [00:01<00:00, 254.99it/s]Loading weights:  82%|████████▏ | 278/338 [00:01<00:00, 259.47it/s]Loading weights:  95%|█████████▌| 322/338 [00:01<00:00, 248.51it/s]Loading weights: 100%|██████████| 338/338 [00:01<00:00, 223.42it/s]
+trainable params: 18,464,768 || all params: 1,562,179,072 || trainable%: 1.1820
+bước 10/300 | loss 1.0280 | 19.8s/bước | còn ~96 phút
+bước 20/300 | loss 0.9365 | 20.5s/bước | còn ~96 phút
+bước 30/300 | loss 0.8027 | 20.9s/bước | còn ~94 phút
+bước 40/300 | loss 0.7434 | 20.6s/bước | còn ~89 phút
+bước 50/300 | loss 0.7187 | 20.7s/bước | còn ~86 phút
+bước 60/300 | loss 0.6958 | 20.6s/bước | còn ~82 phút
+bước 70/300 | loss 0.6679 | 20.7s/bước | còn ~79 phút
+bước 80/300 | loss 0.6523 | 20.9s/bước | còn ~77 phút
+bước 90/300 | loss 0.6467 | 20.8s/bước | còn ~73 phút
+bước 100/300 | loss 0.6483 | 20.9s/bước | còn ~70 phút
+bước 110/300 | loss 0.6413 | 20.9s/bước | còn ~66 phút
+bước 120/300 | loss 0.6420 | 21.0s/bước | còn ~63 phút
+bước 130/300 | loss 0.6494 | 21.0s/bước | còn ~60 phút
+bước 140/300 | loss 0.6180 | 21.0s/bước | còn ~56 phút
+bước 150/300 | loss 0.6188 | 21.0s/bước | còn ~52 phút
+Processing Files (0 / 0)      : |          |  0.00B /  0.00B            
+New Data Upload               : |          |  0.00B /  0.00B            [A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[AProcessing Files (0 / 1)      :   0%|          | 45.7kB / 73.9MB, 4.37kB/s  
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   1%|          |  608kB / 73.9MB            [A[AProcessing Files (0 / 1)      :   1%|          |  608kB / 73.9MB, 56.5kB/s  
+New Data Upload               :   1%|          |  562kB / 73.9MB, 52.5kB/s  [A
+
+  ...adapter_model.safetensors:   1%|          |  608kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   1%|          |  608kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   1%|          |  608kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   2%|▏         | 1.17MB / 73.9MB            [A[AProcessing Files (0 / 1)      :   2%|▏         | 1.17MB / 73.9MB,  106kB/s  
+New Data Upload               :   2%|▏         | 1.12MB / 73.9MB,  102kB/s  [A
+
+  ...adapter_model.safetensors:   2%|▏         | 1.17MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   2%|▏         | 1.17MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   2%|▏         | 1.17MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   3%|▎         | 2.29MB / 73.9MB            [A[AProcessing Files (0 / 1)      :   3%|▎         | 2.29MB / 73.9MB,  205kB/s  
+New Data Upload               :   3%|▎         | 2.25MB / 73.9MB,  202kB/s  [A
+
+  ...adapter_model.safetensors:   3%|▎         | 2.29MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   3%|▎         | 2.29MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   6%|▌         | 4.54MB / 73.9MB            [A[AProcessing Files (0 / 1)      :   6%|▌         | 4.54MB / 73.9MB,  404kB/s  
+New Data Upload               :   6%|▌         | 4.49MB / 73.9MB,  400kB/s  [A
+
+  ...adapter_model.safetensors:   6%|▌         | 4.54MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  11%|█         | 7.90MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  11%|█         | 7.90MB / 73.9MB,  701kB/s  
+New Data Upload               :  11%|█         | 7.86MB / 73.9MB,  698kB/s  [A
+
+  ...adapter_model.safetensors:  11%|█         | 7.90MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  15%|█▌        | 11.3MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  15%|█▌        | 11.3MB / 73.9MB,  993kB/s  
+New Data Upload               :  15%|█▌        | 11.2MB / 73.9MB,  989kB/s  [A
+
+  ...adapter_model.safetensors:  15%|█▌        | 11.3MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  22%|██▏       | 16.3MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  22%|██▏       | 16.3MB / 73.9MB, 1.43MB/s  
+New Data Upload               :  22%|██▏       | 16.3MB / 73.9MB, 1.42MB/s  [A
+
+  ...adapter_model.safetensors:  22%|██▏       | 16.3MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  29%|██▉       | 21.5MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  29%|██▉       | 21.5MB / 73.9MB, 1.87MB/s  
+New Data Upload               :  29%|██▉       | 21.5MB / 73.9MB, 1.86MB/s  [A
+
+  ...adapter_model.safetensors:  29%|██▉       | 21.5MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  34%|███▍      | 25.5MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  34%|███▍      | 25.5MB / 73.9MB, 2.19MB/s  
+New Data Upload               :  34%|███▍      | 25.4MB / 73.9MB, 2.18MB/s  [A
+
+  ...adapter_model.safetensors:  34%|███▍      | 25.5MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  36%|███▌      | 26.6MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  36%|███▌      | 26.6MB / 73.9MB, 2.25MB/s  
+New Data Upload               :  36%|███▌      | 26.5MB / 73.9MB, 2.24MB/s  [A
+
+  ...adapter_model.safetensors:  41%|████      | 30.0MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  41%|████      | 30.0MB / 73.9MB, 2.53MB/s  
+New Data Upload               :  40%|████      | 29.9MB / 73.9MB, 2.52MB/s  [A
+
+  ...adapter_model.safetensors:  41%|████      | 30.0MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  46%|████▌     | 33.9MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  46%|████▌     | 33.9MB / 73.9MB, 2.83MB/s  
+New Data Upload               :  46%|████▌     | 33.9MB / 73.9MB, 2.82MB/s  [A
+
+  ...adapter_model.safetensors:  46%|████▌     | 33.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  51%|█████     | 37.8MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  51%|█████     | 37.8MB / 73.9MB, 3.12MB/s  
+New Data Upload               :  51%|█████     | 37.8MB / 73.9MB, 3.12MB/s  [A
+
+  ...adapter_model.safetensors:  51%|█████     | 37.8MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  57%|█████▋    | 41.8MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  57%|█████▋    | 41.8MB / 73.9MB, 3.41MB/s  
+New Data Upload               :  56%|█████▋    | 41.7MB / 73.9MB, 3.41MB/s  [A
+
+  ...adapter_model.safetensors:  57%|█████▋    | 41.8MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  60%|██████    | 44.6MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  60%|██████    | 44.6MB / 73.9MB, 3.60MB/s  
+New Data Upload               :  60%|██████    | 44.5MB / 73.9MB, 3.60MB/s  [A
+
+  ...adapter_model.safetensors:  60%|██████    | 44.6MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  66%|██████▋   | 49.1MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  66%|██████▋   | 49.1MB / 73.9MB, 3.93MB/s  
+New Data Upload               :  66%|██████▋   | 49.0MB / 73.9MB, 3.92MB/s  [A
+
+  ...adapter_model.safetensors:  66%|██████▋   | 49.1MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  72%|███████▏  | 53.0MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  72%|███████▏  | 53.0MB / 73.9MB, 4.20MB/s  
+New Data Upload               :  72%|███████▏  | 53.0MB / 73.9MB, 4.20MB/s  [A
+
+  ...adapter_model.safetensors:  72%|███████▏  | 53.0MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  72%|███████▏  | 53.0MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  78%|███████▊  | 57.5MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  78%|███████▊  | 57.5MB / 73.9MB, 4.48MB/s  
+New Data Upload               :  78%|███████▊  | 57.5MB / 73.9MB, 4.48MB/s  [A
+
+  ...adapter_model.safetensors:  78%|███████▊  | 57.5MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  83%|████████▎ | 61.4MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  83%|████████▎ | 61.4MB / 73.9MB, 4.74MB/s  
+New Data Upload               :  83%|████████▎ | 61.4MB / 73.9MB, 4.74MB/s  [A
+
+  ...adapter_model.safetensors:  83%|████████▎ | 61.4MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  89%|████████▉ | 65.9MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  89%|████████▉ | 65.9MB / 73.9MB, 5.04MB/s  
+New Data Upload               :  89%|████████▉ | 65.9MB / 73.9MB, 5.04MB/s  [A
+
+  ...adapter_model.safetensors:  89%|████████▉ | 65.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  95%|█████████▌| 70.4MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  95%|█████████▌| 70.4MB / 73.9MB, 5.34MB/s  
+New Data Upload               :  95%|█████████▌| 70.4MB / 73.9MB, 5.34MB/s  [A
+
+  ...adapter_model.safetensors:  95%|█████████▌| 70.4MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[AProcessing Files (0 / 1)      : 100%|█████████▉| 73.9MB / 73.9MB, 5.54MB/s  
+New Data Upload               : 100%|█████████▉| 73.9MB / 73.9MB, 5.54MB/s  [A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[AProcessing Files (1 / 1)      : 100%|██████████| 73.9MB / 73.9MB, 5.14MB/s  
+New Data Upload               : 100%|██████████| 73.9MB / 73.9MB, 5.13MB/s  [A
+
+
+Validating                    :           |   0%            [A[A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[AProcessing Files (1 / 1)      : 100%|██████████| 73.9MB / 73.9MB, 4.93MB/s  
+New Data Upload               : 100%|██████████| 73.9MB / 73.9MB, 4.93MB/s  
+Validating                    : ██████████| 100%            
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            
+Processing Files (0 / 0)      : |          |  0.00B /  0.00B            
+New Data Upload               : |          |  0.00B /  0.00B            [A
+
+  ...mp35a6bvap/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+  ...mp35a6bvap/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[AProcessing Files (1 / 1)      : 100%|██████████| 11.4MB / 11.4MB, 1.11MB/s  
+
+
+Validating                    :           |   0%            [A[A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp35a6bvap/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp35a6bvap/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp35a6bvap/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp35a6bvap/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[A
+
+  ...mp35a6bvap/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[A
+
+  ...mp35a6bvap/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[AProcessing Files (1 / 1)      : 100%|██████████| 11.4MB / 11.4MB, 1.05MB/s  
+New Data Upload               : |          |  0.00B /  0.00B,  0.00B/s  
+Validating                    : ██████████| 100%            
+  ...mp35a6bvap/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            
+Đã đẩy adapter (epoch 1) lên m1nhch1nh/qwen2.5-math-1.5b-sft-r1-long
+bước 160/300 | loss 0.6180 | 21.1s/bước | còn ~49 phút
+bước 170/300 | loss 0.6162 | 21.1s/bước | còn ~46 phút
+bước 180/300 | loss 0.5895 | 21.0s/bước | còn ~42 phút
+bước 190/300 | loss 0.5936 | 21.0s/bước | còn ~39 phút
+bước 200/300 | loss 0.5905 | 21.1s/bước | còn ~35 phút
+bước 210/300 | loss 0.6069 | 21.1s/bước | còn ~32 phút
+bước 220/300 | loss 0.5950 | 21.1s/bước | còn ~28 phút
+bước 230/300 | loss 0.6162 | 21.1s/bước | còn ~25 phút
+bước 240/300 | loss 0.5931 | 21.2s/bước | còn ~21 phút
+bước 250/300 | loss 0.5777 | 21.2s/bước | còn ~18 phút
+bước 260/300 | loss 0.5964 | 21.1s/bước | còn ~14 phút
+bước 270/300 | loss 0.5957 | 21.1s/bước | còn ~11 phút
+bước 280/300 | loss 0.5718 | 21.1s/bước | còn ~7 phút
+bước 290/300 | loss 0.5807 | 21.1s/bước | còn ~4 phút
+bước 300/300 | loss 0.6096 | 21.1s/bước | còn ~0 phút
+Processing Files (0 / 0)      : |          |  0.00B /  0.00B            
+New Data Upload               : |          |  0.00B /  0.00B            [A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[AProcessing Files (0 / 1)      :   0%|          | 45.7kB / 73.9MB,   ???B/s  
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   0%|          | 45.7kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   1%|          |  608kB / 73.9MB            [A[AProcessing Files (0 / 1)      :   1%|          |  608kB / 73.9MB, 57.6kB/s  
+New Data Upload               :   1%|          |  562kB / 73.9MB, 53.7kB/s  [A
+
+  ...adapter_model.safetensors:   1%|          |  608kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   1%|          |  608kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   1%|          |  608kB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   2%|▏         | 1.17MB / 73.9MB            [A[AProcessing Files (0 / 1)      :   2%|▏         | 1.17MB / 73.9MB,  108kB/s  
+New Data Upload               :   2%|▏         | 1.12MB / 73.9MB,  104kB/s  [A
+
+  ...adapter_model.safetensors:   2%|▏         | 1.17MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   2%|▏         | 1.73MB / 73.9MB            [A[AProcessing Files (0 / 1)      :   2%|▏         | 1.73MB / 73.9MB,  159kB/s  
+New Data Upload               :   2%|▏         | 1.68MB / 73.9MB,  155kB/s  [A
+
+  ...adapter_model.safetensors:   2%|▏         | 1.73MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   3%|▎         | 2.29MB / 73.9MB            [A[AProcessing Files (0 / 1)      :   3%|▎         | 2.29MB / 73.9MB,  209kB/s  
+New Data Upload               :   3%|▎         | 2.24MB / 73.9MB,  205kB/s  [A
+
+  ...adapter_model.safetensors:   3%|▎         | 2.29MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   6%|▌         | 4.53MB / 73.9MB            [A[AProcessing Files (0 / 1)      :   6%|▌         | 4.53MB / 73.9MB,  414kB/s  
+New Data Upload               :   6%|▌         | 4.49MB / 73.9MB,  410kB/s  [A
+
+  ...adapter_model.safetensors:   6%|▌         | 4.53MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:   9%|▉         | 6.78MB / 73.9MB            [A[AProcessing Files (0 / 1)      :   9%|▉         | 6.78MB / 73.9MB,  614kB/s  
+New Data Upload               :   9%|▉         | 6.74MB / 73.9MB,  611kB/s  [A
+
+  ...adapter_model.safetensors:  10%|▉         | 7.34MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  10%|▉         | 7.34MB / 73.9MB,  660kB/s  
+New Data Upload               :  10%|▉         | 7.30MB / 73.9MB,  657kB/s  [A
+
+  ...adapter_model.safetensors:  10%|▉         | 7.34MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  14%|█▍        | 10.7MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  14%|█▍        | 10.7MB / 73.9MB,  957kB/s  
+New Data Upload               :  14%|█▍        | 10.7MB / 73.9MB,  954kB/s  [A
+
+  ...adapter_model.safetensors:  14%|█▍        | 10.7MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  24%|██▎       | 17.4MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  24%|██▎       | 17.4MB / 73.9MB, 1.56MB/s  
+New Data Upload               :  24%|██▎       | 17.4MB / 73.9MB, 1.55MB/s  [A
+
+  ...adapter_model.safetensors:  24%|██▎       | 17.4MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  30%|██▉       | 22.0MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  30%|██▉       | 22.0MB / 73.9MB, 1.94MB/s  
+New Data Upload               :  30%|██▉       | 21.9MB / 73.9MB, 1.94MB/s  [A
+
+  ...adapter_model.safetensors:  30%|██▉       | 22.0MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  36%|███▌      | 26.5MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  36%|███▌      | 26.5MB / 73.9MB, 2.32MB/s  
+New Data Upload               :  36%|███▌      | 26.4MB / 73.9MB, 2.31MB/s  [A
+
+  ...adapter_model.safetensors:  36%|███▌      | 26.5MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  36%|███▌      | 26.5MB / 73.9MB, 2.30MB/s  
+New Data Upload               :  36%|███▌      | 26.4MB / 73.9MB, 2.29MB/s  [A
+
+  ...adapter_model.safetensors:  41%|████      | 30.4MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  41%|████      | 30.4MB / 73.9MB, 2.63MB/s  
+New Data Upload               :  41%|████      | 30.4MB / 73.9MB, 2.63MB/s  [A
+
+  ...adapter_model.safetensors:  41%|████      | 30.4MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  45%|████▍     | 33.2MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  45%|████▍     | 33.2MB / 73.9MB, 2.84MB/s  
+New Data Upload               :  45%|████▍     | 33.2MB / 73.9MB, 2.83MB/s  [A
+
+  ...adapter_model.safetensors:  47%|████▋     | 34.9MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  47%|████▋     | 34.9MB / 73.9MB, 2.96MB/s  
+New Data Upload               :  47%|████▋     | 34.9MB / 73.9MB, 2.96MB/s  [A
+
+  ...adapter_model.safetensors:  47%|████▋     | 34.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  53%|█████▎    | 39.4MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  53%|█████▎    | 39.4MB / 73.9MB, 3.31MB/s  
+New Data Upload               :  53%|█████▎    | 39.4MB / 73.9MB, 3.31MB/s  [A
+
+  ...adapter_model.safetensors:  53%|█████▎    | 39.4MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  59%|█████▉    | 43.9MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  59%|█████▉    | 43.9MB / 73.9MB, 3.65MB/s  
+New Data Upload               :  59%|█████▉    | 43.9MB / 73.9MB, 3.65MB/s  [A
+
+  ...adapter_model.safetensors:  59%|█████▉    | 43.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  65%|██████▌   | 48.4MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  65%|██████▌   | 48.4MB / 73.9MB, 3.99MB/s  
+New Data Upload               :  65%|██████▌   | 48.4MB / 73.9MB, 3.98MB/s  [A
+
+  ...adapter_model.safetensors:  65%|██████▌   | 48.4MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  72%|███████▏  | 52.9MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  72%|███████▏  | 52.9MB / 73.9MB, 4.31MB/s  
+New Data Upload               :  72%|███████▏  | 52.9MB / 73.9MB, 4.31MB/s  [A
+
+  ...adapter_model.safetensors:  72%|███████▏  | 52.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  77%|███████▋  | 56.8MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  77%|███████▋  | 56.8MB / 73.9MB, 4.58MB/s  
+New Data Upload               :  77%|███████▋  | 56.8MB / 73.9MB, 4.58MB/s  [A
+
+  ...adapter_model.safetensors:  77%|███████▋  | 56.8MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  80%|███████▉  | 59.1MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  80%|███████▉  | 59.1MB / 73.9MB, 4.70MB/s  
+New Data Upload               :  80%|███████▉  | 59.0MB / 73.9MB, 4.70MB/s  [A
+
+  ...adapter_model.safetensors:  83%|████████▎ | 61.3MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  83%|████████▎ | 61.3MB / 73.9MB, 4.85MB/s  
+New Data Upload               :  83%|████████▎ | 61.3MB / 73.9MB, 4.85MB/s  [A
+
+  ...adapter_model.safetensors:  85%|████████▌ | 63.0MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  85%|████████▌ | 63.0MB / 73.9MB, 4.96MB/s  
+New Data Upload               :  85%|████████▌ | 63.0MB / 73.9MB, 4.96MB/s  [A
+
+  ...adapter_model.safetensors:  88%|████████▊ | 65.3MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  88%|████████▊ | 65.3MB / 73.9MB, 5.11MB/s  
+New Data Upload               :  88%|████████▊ | 65.2MB / 73.9MB, 5.11MB/s  [A
+
+  ...adapter_model.safetensors:  88%|████████▊ | 65.3MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors:  94%|█████████▍| 69.8MB / 73.9MB            [A[AProcessing Files (0 / 1)      :  94%|█████████▍| 69.8MB / 73.9MB, 5.41MB/s  
+New Data Upload               :  94%|█████████▍| 69.7MB / 73.9MB, 5.41MB/s  [A
+
+  ...adapter_model.safetensors:  94%|█████████▍| 69.8MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[AProcessing Files (0 / 1)      : 100%|█████████▉| 73.9MB / 73.9MB, 5.68MB/s  
+New Data Upload               : 100%|█████████▉| 73.9MB / 73.9MB, 5.68MB/s  [A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|█████████▉| 73.9MB / 73.9MB            [A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[AProcessing Files (1 / 1)      : 100%|██████████| 73.9MB / 73.9MB, 5.30MB/s  
+New Data Upload               : 100%|██████████| 73.9MB / 73.9MB, 5.30MB/s  [A
+
+
+Validating                    :           |   0%            [A[A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[A
+
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[AProcessing Files (1 / 1)      : 100%|██████████| 73.9MB / 73.9MB, 5.04MB/s  
+New Data Upload               : 100%|██████████| 73.9MB / 73.9MB, 5.04MB/s  
+Validating                    : ██████████| 100%            
+  ...adapter_model.safetensors: 100%|██████████| 73.9MB / 73.9MB            
+Processing Files (0 / 0)      : |          |  0.00B /  0.00B            
+New Data Upload               : |          |  0.00B /  0.00B            [A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[AProcessing Files (1 / 1)      : 100%|██████████| 11.4MB / 11.4MB,   ???B/s  
+
+
+Validating                    :           |   0%            [A[A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    :           |   0%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[A
+
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            [A[A
+
+
+Validating                    : ██████████| 100%            [A[A[AProcessing Files (1 / 1)      : 100%|██████████| 11.4MB / 11.4MB, 1.02MB/s  
+New Data Upload               : |          |  0.00B /  0.00B,  0.00B/s  
+Validating                    : ██████████| 100%            
+  ...mp91_p1mwh/tokenizer.json: 100%|██████████| 11.4MB / 11.4MB            
+No files have been modified since last commit. Skipping to prevent empty commit.
+Đã đẩy adapter (epoch 2) lên m1nhch1nh/qwen2.5-math-1.5b-sft-r1-long
+Xong: 105.6 phút, VRAM đỉnh 11.25 GB
+------------------------------------------------------------
+Given $f(x)=cx^3-9x+3$ and $f(2)=9$, find the value of $c$.
+>>> e. Let's plug c = 3 back into the original function and see if f(2) is indeed 9.
+
+f(x) = 3x³ - 9x + 3
+
+f(2) = 3*(2)^3 - 9*(2) + 3
+
+Calculating each term: 3*8 is 24, 9*2 is 18. So 24 - 18 is 6, plus 3 is 9. Yep, that checks out. So c is 3. I think that's correct.
+</think>
+<answer>
+\boxed{3}
+</answer>
+------------------------------------------------------------
+One root of the equation $5x^2+4x=k$ (for some real $k$) is 2. What is the other?
+>>> rt(16 +20k) must be positive, so sqrt(16 +20k) =24. Then 16 +20k =576. Subtract 16: 20k=560. So k=28. Which matches our previous result. So that's consistent. Therefore, the other root is indeed -14/5. So the answer is -14/5. I think that's correct.
+</think>
+<answer>
+\boxed{-\dfrac{14}{5}}
+</answer>
+------------------------------------------------------------
+How many positive integers less than 500 are equal to 5 times an even integer?
+>>> Let me just make sure I didn't miss any numbers. For example, 500 is not included since the problem says less than 500. So 490 is the highest multiple of 10 under 500. So all numbers from 10 to 490 inclusive are multiples of 10. So 49 numbers. That seems right.
+</think>
+<answer>
+\boxed{49}
+</answer>
