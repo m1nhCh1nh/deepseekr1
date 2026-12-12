@@ -12,6 +12,8 @@ import json
 import os
 import platform
 import subprocess
+import sys
+import traceback
 
 import yaml
 
@@ -25,13 +27,42 @@ def _set_path(d, dotted, value):
 
 
 def load_cfg(path, overrides):
-    cfg = yaml.safe_load(open(path))
+    with open(path, encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
     for ov in overrides or []:
         k, v = ov.split("=", 1)
         _set_path(cfg, k, yaml.safe_load(v))  # 20 -> int, null -> None, true -> bool
     if "output_dir" not in [o.split("=", 1)[0] for o in (overrides or [])]:
         cfg["output_dir"] = os.path.join("outputs", cfg["run_name"])
     return cfg
+
+
+def validate_cfg(cfg, config_path):
+    """Chặn nhầm config/dataset cho các lần chạy unfiltered."""
+    name = os.path.basename(config_path)
+    if "unfiltered" not in name:
+        return
+
+    data = cfg["data"]
+    expected_repo = "m1nhch1nh/math-unfiltered-2400"
+    if data.get("source") != "hub" or data.get("hub_repo") != expected_repo:
+        raise ValueError(
+            f"{name} phải dùng data.source=hub và data.hub_repo={expected_repo}; "
+            f"hiện tại source={data.get('source')!r}, hub_repo={data.get('hub_repo')!r}"
+        )
+    if data.get("n_samples") != 2400:
+        raise ValueError(f"{name} phải dùng n_samples=2400; hiện tại={data.get('n_samples')!r}")
+
+    expected_format = name == "e2_grpo_unfiltered.yaml"
+    if cfg["reward"].get("use_format_reward") is not expected_format:
+        raise ValueError(
+            f"{name} phải có use_format_reward={expected_format}; "
+            f"hiện tại={cfg['reward'].get('use_format_reward')!r}"
+        )
+    print(
+        f"[preflight] config={name} base={cfg['model']['name']} "
+        f"dataset={data['hub_repo']} format_reward={expected_format}"
+    )
 
 
 def git_hash():
@@ -148,6 +179,7 @@ def main():
     ap.add_argument("--resume", default="none", help="none | auto | đường dẫn checkpoint")
     a = ap.parse_args()
     cfg = load_cfg(a.config, a.override)
+    validate_cfg(cfg, a.config)
 
     import torch
     from peft import LoraConfig
@@ -211,4 +243,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:
+        print(f"[fatal] {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+        traceback.print_exc()
+        raise SystemExit(1)
