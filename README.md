@@ -132,18 +132,35 @@ python -m src.analysis.analyze --limit 500
 
 ### Thí nghiệm mở rộng E1 ở 2.048 token
 
-Notebook riêng [`notebooks/e1_eval_2048_kaggle.ipynb`](notebooks/e1_eval_2048_kaggle.ipynb)
-đánh giá DeepSeek bằng prompt v3 `r1_boxed` ở 2.048 token, với 500 câu mỗi bộ và 4 mẫu mỗi câu.
-Notebook nhập lại raw Qwen 2.048 đã có trong file
-`sv1_e1_kaggle-20261212T021757Z-1-001.zip`, rồi chỉ sinh DeepSeek mới; các output DeepSeek cũ
-`r1_chat` trong ZIP bị bỏ qua. Kết quả tổng hợp sẽ gồm Qwen đã nhập và DeepSeek v3, nằm trong
-`results_2048/e1/` và không ghi đè E1 chính. Đây là đánh giá, không phải huấn luyện.
+Thí nghiệm đã hoàn tất: 500 câu GSM8K và 500 câu MATH-500, mỗi câu 4 mẫu, T=0.6,
+top-p=0.95, seed 42, giới hạn 2.048 token. Bản chạy Kaggle là
+[`notebooks/e1_eval_2048_kaggle.ipynb`](notebooks/e1_eval_2048_kaggle.ipynb); bản Colab đã chạy
+xong, có output được lưu, là [`notebooks/e1_eval_2048_colab.ipynb`](notebooks/e1_eval_2048_colab.ipynb).
+Raw JSONL, bảng tổng hợp và 5 biểu đồ nằm trong [`results_2048/e1/`](results_2048/e1/).
 
-Trên Kaggle bật Internet/GPU T4, thêm làm Input một Dataset có ZIP nói trên, mở notebook và chạy
-từ trên xuống. Cuối cùng tải `SV1_E1_Results_2048.zip`. Qwen không bị chạy lại; chỉ dùng dữ liệu
-Qwen đủ 500 câu, 4 mẫu, `table1`, T=0.6, top-p=0.95 và giới hạn 2.048 token. DeepSeek được sinh
-lại với prompt v3 để tránh trộn output `r1_chat` cũ với `r1_boxed` mới. Notebook đặt
-`BATCH_SEQS=8` để giảm VRAM khi DeepSeek sinh dài trên GPU T4.
+Qwen được dùng lại từ raw 2.048 token (`table1`); DeepSeek được sinh bằng prompt v3 `r1_boxed`.
+Các output DeepSeek cũ dùng `r1_chat` không được trộn vào. Kết quả:
+
+| Mô hình | Bộ | pass@1 (95% CI) | cons@1 | cons@4 | Format accuracy | Bị cắt | Token TB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-Math-1.5B | GSM8K | 0.718 (0.690–0.744) | 0.748 | 0.856 | 9.7% | 0.9% | 259 |
+| Qwen2.5-Math-1.5B | MATH-500 | 0.557 (0.524–0.589) | 0.548 | 0.652 | 3.4% | 3.6% | 549 |
+| DeepSeek-R1-Distill-Qwen-1.5B | GSM8K | 0.665 (0.635–0.696) | 0.664 | 0.822 | 70.7% | 29.5% | 1.417 |
+| DeepSeek-R1-Distill-Qwen-1.5B | MATH-500 | 0.352 (0.318–0.385) | 0.352 | 0.512 | 35.5% | 64.7% | 1.853 |
+
+`format_accuracy` kiểm tra cấu trúc theo prompt (thẻ `<think>/<answer>` với `table1`, đáp án
+không rỗng trong `\boxed{}` với `r1_boxed`), không đo đáp án có đúng hay không. DeepSeek có
+`pass@1_finished_only` lần lượt là 0.940 và 0.990; chỉ số này chỉ tính mẫu tự kết thúc, không
+thay cho pass@1 trên toàn bộ mẫu. Tỷ lệ bị cắt vẫn cao, nhất là MATH-500.
+
+Lượt Colab được tiếp tục sau khi đổi batch: 20 câu GSM8K đầu được sinh với `BATCH_SEQS=8`,
+480 câu GSM8K còn lại và toàn bộ MATH-500 với `BATCH_SEQS=16`. Các thiết lập lấy mẫu còn lại
+không đổi; seed theo lô được lưu trong raw JSONL. Bản Kaggle vẫn giữ `BATCH_SEQS=8`.
+Có thể tạo lại bảng và biểu đồ bằng:
+
+```bash
+python -m src.eval.analyze --limit 500 --results results_2048/e1
+```
 
 ## E2: GRPO (SV2)
 
