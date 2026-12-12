@@ -1,0 +1,5 @@
+model,dataset,n_questions,pass@1,pass@1_ci_low,pass@1_ci_high,cons@1,cons@4,pass@1_finished_only,format_accuracy,truncation_rate,no_answer_rate,avg_generation_tokens,avg_generation_chars,avg_reflection_words
+grpo_noformat_unfiltered,gsm8k,500,0.7425,0.7145,0.7710125,0.738,0.834,0.7459349593495935,0.7395,0.016,0.0035,172.13,543.601,0.0965
+grpo_noformat_unfiltered,math500,500,0.5165,0.4855,0.5485125,0.508,0.596,0.5649530127142067,0.5,0.0955,0.0335,363.2425,971.9915,0.366
+grpo_unfiltered,gsm8k,500,0.735,0.7035,0.764,0.736,0.804,0.7375815353738083,0.9835,0.0035,0.003,129.508,392.7825,0.056
+grpo_unfiltered,math500,500,0.4535,0.419,0.488,0.462,0.528,0.46370143149284254,0.9395,0.022,0.0215,203.28,554.063,0.177
