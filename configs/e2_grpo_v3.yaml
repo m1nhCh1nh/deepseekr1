@@ -29,7 +29,7 @@ grpo:
   max_steps: 250                    # ~8-9h trên 1x T4 (~115-130s/bước ở 1024 token)
   prompts_per_step: 8
   num_generations: 4                # G=4 -> 32 phản hồi/bước
-  per_device_bs: 2                  # 2 x grad_accum 16 = 32 (an toàn VRAM ở 1024 token)
+  per_device_bs: 4                  # 4 x grad_accum 8 = 32 (chia hết cho G=4, tương thích mọi bản TRL)
   max_prompt_length: 512
   max_completion_length: 1024       # khớp giới hạn đánh giá chính
   temperature: 1.0

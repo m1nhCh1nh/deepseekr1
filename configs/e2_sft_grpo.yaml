@@ -32,7 +32,7 @@ grpo:
   max_steps: 100                    # ~5-6h trên 1x T4 (SFT viết dài ~600-900 token -> ~3-3.5 phút/bước)
   prompts_per_step: 8
   num_generations: 4                # G=4 -> 32 phản hồi/bước
-  per_device_bs: 2                  # 2 x grad_accum 16 = 32 (an toàn VRAM ở 1024 token)
+  per_device_bs: 4                  # 4 x grad_accum 8 = 32 (chia hết cho G=4, tương thích mọi bản TRL)
   max_prompt_length: 512
   max_completion_length: 1024       # thưởng lời giải đúng và kịp đóng </answer> trong 1024 token
   temperature: 1.0
