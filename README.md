@@ -246,7 +246,24 @@ python src/sft/train_sft.py --config configs/sft_lowwait.yaml --hub_repo <user>/
 python src/sft/train_sft.py --config configs/sft_long.yaml --hub_repo <user>/<adapter>
 ```
 
-Notebook Kaggle huấn luyện rồi đánh giá bằng cấu hình bảng chính; đặt `DIRECTION` là `"A"` hoặc `"B"` để mỗi phiên Kaggle chạy một hướng trên cả hai GPU, hoặc `"both"` để chạy cả hai trong một phiên: [`notebooks/e3_sft_v2_kaggle.ipynb`](notebooks/e3_sft_v2_kaggle.ipynb). Kết quả ghi vào `results_sftv2/`. Hai mô hình này học trên tập khác với GRPO nên không thay hàng SFT trong bảng năm mô hình.
+Notebook Kaggle huấn luyện rồi đánh giá bằng cấu hình bảng chính; đặt `DIRECTION` là `"A"` hoặc `"B"` để mỗi phiên Kaggle chạy một hướng trên cả hai GPU, hoặc `"both"` để chạy cả hai trong một phiên: [`notebooks/e3_sft_v2_kaggle.ipynb`](notebooks/e3_sft_v2_kaggle.ipynb). Kết quả ghi vào [`results_sftv2/`](results_sftv2/). Hai mô hình này học trên tập khác với GRPO nên không thay hàng SFT trong bảng năm mô hình.
+
+**Kết quả Hướng A – ít "wait"** (adapter: [`m1nhch1nh/qwen2.5-math-1.5b-sft-r1-lowwait`](https://huggingface.co/m1nhch1nh/qwen2.5-math-1.5b-sft-r1-lowwait), huấn luyện 3.299 giây ≈ **0.92 giờ GPU T4**, VRAM đỉnh 11.24 GB, loss `1.0188 → 0.4724`; Hướng B đang chạy):
+
+| Mô hình | Bộ | pass@1 | cons@4 | Bị cắt | Đúng định dạng | Token TB | Từ phản tư |
+|---|---|---:|---:|---:|---:|---:|---:|
+| SFT gốc (1.024) | GSM8K | 0.767 | 0.862 | 12.8% | 0.872 | 569 | 21.6 |
+| **SFT ít "wait" (1.024)** | GSM8K | **0.816** | **0.870** | **2.0%** | **0.980** | 475 | 3.4 |
+| SFT gốc (1.024) | MATH-500 | 0.489 | 0.652 | 44.3% | 0.558 | 825 | 16.4 |
+| **SFT ít "wait" (1.024)** | MATH-500 | **0.552** | **0.672** | **32.3%** | **0.677** | 762 | 5.0 |
+| SFT gốc (2.048) | GSM8K | 0.771 | 0.864 | 12.0% | 0.880 | 693 | 55.6 |
+| **SFT ít "wait" (2.048)** | GSM8K | **0.818** | **0.874** | **1.2%** | **0.989** | 489 | 3.6 |
+| SFT gốc (2.048) | MATH-500 | 0.571 | 0.720 | 30.1% | 0.699 | 1.172 | 56.6 |
+| **SFT ít "wait" (2.048)** | MATH-500 | **0.637** | **0.734** | **12.3%** | **0.870** | 952 | 6.4 |
+
+- **Lọc bớt "wait" giảm mạnh vòng lặp và kéo điểm tăng rõ rệt:** so từng câu trên cùng 500 câu (khoảng tin cậy bootstrap 95%), `sft_lowwait` vượt SFT gốc **`+4.9` điểm** `[+3.0, +6.8]` trên GSM8K và **`+6.4` điểm** `[+4.3, +8.4]` trên MATH-500 ở 1.024 token; ở 2.048 token tiếp tục hơn **`+4.7`** (GSM8K) và **`+6.7`** (MATH-500), đạt **63.7% pass@1 / 73.4% cons@4**.
+- **Tỷ lệ kẹt vòng lặp (cụm 10 từ lặp ≥ 3 lần) giảm mạnh:** GSM8K @ 1.024 từ 11.1% xuống **1.1%** (giảm 10 lần); MATH-500 @ 2.048 từ 28.7% xuống **11.3%**. Số từ phản tư trở về mức thực chất (`3.4–6.4`) thay vì bị thổi phồng do lặp "Wait, wait, wait…".
+- **Hiệu quả dữ liệu và chi phí:** chỉ dùng 1.409 bài (ít hơn 41% so với 2.400) và **0.92 giờ GPU**, nhưng ngay ở 1.024 token đã vượt cả mô hình nền (`0.727` / `0.547`) lẫn GRPO (`0.775` / `0.493`, 7.41 giờ GPU).
 
 ## Kết quả
 
