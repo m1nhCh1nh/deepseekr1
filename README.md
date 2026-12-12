@@ -323,6 +323,25 @@ Notebook Kaggle huấn luyện rồi đánh giá bằng cấu hình bảng chín
 - **Hướng A (ít "wait") thắng áp đảo trên mọi mặt trận:** so từng câu trên cùng 500 câu (CI 95%), `sft_lowwait` vượt SFT gốc **`+4.9`** `[+3.0, +6.8]` (GSM8K) và **`+6.4`** `[+4.3, +8.4]` (MATH-500) ở 1.024 token; vượt Hướng B tới **`+14.9`** (MATH-500 @ 1.024) và **`+8.3`** (MATH-500 @ 2.048). Tỷ lệ lặp giảm tới 10 lần (GSM8K `11.1% → 1.1%`) và số từ phản tư trở về mức thực chất (`3.4–6.4`).
 - **Hiệu quả dữ liệu và chi phí:** chỉ dùng 1.409 bài (ít hơn 41% so với 2.400) và **0.92 giờ GPU**, nhưng ngay ở 1.024 token đã vượt cả mô hình nền (`0.727` / `0.547`) lẫn GRPO (`0.775` / `0.493`, 7.41 giờ GPU).
 
+### Kết hợp SFT ít "wait" + GRPO (pipeline DeepSeek-R1 thu nhỏ)
+
+Kiểm chứng pipeline chuẩn của bài báo DeepSeek-R1 (*Cold-Start SFT → GRPO*): tiếp tục chạy **100 bước GRPO** trên nền adapter [`m1nhch1nh/qwen2.5-math-1.5b-sft-r1-lowwait`](https://huggingface.co/m1nhch1nh/qwen2.5-math-1.5b-sft-r1-lowwait) với tập `m1nhch1nh/math-unfiltered-2400`, giảm trọng số thưởng format xuống `0.1`, `max_completion_length = 1.024`, `lr = 5e-6`, `beta = 0.0` (config [`configs/e2_sft_grpo.yaml`](configs/e2_sft_grpo.yaml), notebook [`notebooks/e2_grpo_v3_kaggle.ipynb`](notebooks/e2_grpo_v3_kaggle.ipynb)).
+
+- **Adapter:** [`LeSinh666/qwen2.5-math-1.5b-sft-grpo`](https://huggingface.co/LeSinh666/qwen2.5-math-1.5b-sft-grpo) (thư mục `final/`)
+- **Thời gian huấn luyện:** 3.67 giờ GPU T4 (VRAM đỉnh 5.01 GB); tổng cả 2 giai đoạn SFT + GRPO là **4.59 giờ GPU** (rẻ hơn 1 mình GRPO thuần 7.41 giờ)
+- **Kết quả gốc (500 câu, 1.024 token):** [`results_grpo_v3/`](results_grpo_v3/)
+
+| Mô hình (@ 1.024 token) | Giờ GPU | GSM8K pass@1 | GSM8K cons@4 | GSM8K Format | MATH-500 pass@1 | MATH-500 cons@4 | MATH-500 Format | Bị cắt (MATH) | Token TB (MATH) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-Math-1.5B (nền) | — | 0.727 | 0.826 | 0.102 | 0.547 | 0.620 | 0.034 | 12.4% | 493 |
+| GRPO (E2 chính) | 7.41 | 0.775 | 0.824 | 0.979 | 0.493 | 0.552 | 0.913 | 2.8% | 234 |
+| SFT gốc (E3 chính) | 1.12 | 0.767 | 0.862 | 0.872 | 0.489 | 0.652 | 0.558 | 44.3% | 825 |
+| SFT ít "wait" (Hướng A) | 0.92 | 0.816 | 0.870 | 0.980 | 0.552 | 0.672 | 0.677 | 32.3% | 762 |
+| **SFT ít "wait" + GRPO** | **4.59** | **0.823** | **0.874** | **0.992** | **0.624** | **0.720** | **0.811** | **18.8%** | **648** |
+
+- **Cải thiện mạnh nhất trên bài khó ngay ở 1.024 token:** so từng câu trên cùng 500 câu (CI 95%), `sft_grpo` vượt `sft_lowwait` **`+7.2`** `[+5.2, +9.3]` (MATH-500 `pass@1`) và **`+4.8`** `[+1.6, +8.2]` (`cons@4`); vượt `GRPO` chính **`+13.1`** `[+10.3, +16.0]` (`cons@4`: **`+16.8`**); vượt `SFT` gốc **`+13.6`** `[+11.4, +15.8]`.
+- **Nén suy luận thông minh thay vì viết cụt:** độ dài trung bình trên MATH-500 rút gọn từ `762 → 648` token (không co ngắn quá mức như GRPO từ base `234` token), giúp tỷ lệ bị cắt giảm gần một nửa (`32.3% → 18.8%`), tỷ lệ lặp còn `0.7%` (GSM8K) và `5.2%` (MATH-500), đúng định dạng đạt `99.2%` (GSM8K) và `81.1%` (MATH-500).
+
 ## Kết quả
 
 _Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GRPO không format, SFT) trên GSM8K và MATH-500, kèm giờ GPU và số mẫu huấn luyện. Sinh bằng `src/analysis/`._
@@ -372,7 +391,9 @@ Kết luận ở quy mô này: GRPO và SFT cải thiện bài dễ nhưng chưa
 
 ## Demo
 
-_Notebook chạy một câu hỏi qua các mô hình và hiển thị phản hồi cạnh nhau, kèm sẵn bản kết quả đã chạy trước._
+Notebook [`notebooks/demo.ipynb`](notebooks/demo.ipynb) hiển thị và so sánh lời giải của các mô hình (**Qwen nền**, **GRPO**, **SFT gốc**, **SFT ít "wait"** và **SFT + GRPO**) cạnh nhau trên cùng một câu hỏi:
+- **Chế độ có sẵn kết quả (offline, không cần GPU):** đọc [`results/demo_cache.json`](results/demo_cache.json) (trích trực tiếp từ các file đánh giá thật trên GSM8K và MATH-500) và in sẵn đầu ra ngay trong notebook để dự phòng lúc thuyết trình.
+- **Chế độ chạy trực tiếp trên Kaggle (GPU T4, bật Internet):** nhập bất kỳ đề toán nào vào biến `CUSTOM_PROBLEM` và đặt `RUN_LIVE = True` để sinh lời giải mới trực tiếp từ các adapter trên Hugging Face Hub.
 
 ## Quy ước làm việc
 

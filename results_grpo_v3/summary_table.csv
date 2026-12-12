@@ -1,0 +1,3 @@
+model,dataset,n_questions,pass@1,pass@1_ci_low,pass@1_ci_high,cons@1,cons@4,pass@1_finished_only,format_accuracy,truncation_rate,no_answer_rate,avg_generation_tokens,avg_generation_chars,avg_reflection_words
+sft_grpo,gsm8k,500,0.823,0.7964875,0.848,0.83,0.874,0.8292191435768262,0.992,0.0075,0.0075,385.221,1203.927,2.2335
+sft_grpo,math500,500,0.624,0.5884875,0.6585,0.608,0.72,0.7678571428571429,0.811,0.188,0.1825,647.7315,1835.5965,3.6605
