@@ -72,7 +72,11 @@ def rescore(row):
     finished = row.get("finished")
     if finished is None:                                   # kết quả cũ: có EOS trong văn bản = đã tự dừng
         finished = [has_eos(p) for p in raw_preds]
-    m = score_question(preds, row["gold_answer"], row["dataset"], finished=finished)
+    format_type = "boxed" if row.get("prompt_id") == "r1_boxed" else "tags"
+    m = score_question(
+        preds, row["gold_answer"], row["dataset"], finished=finished,
+        format_type=format_type,
+    )
     tokens = count_tokens(row["model"], preds, row.get("gen_tokens"))
     return {
         "n_correct": sum(m["sample_correctness"]),
@@ -177,7 +181,7 @@ def make_figures(data, table, out):
     fig.tight_layout(); p = out / "fig1_accuracy.png"; fig.savefig(p, dpi=160, bbox_inches="tight"); plt.close(fig); paths.append(p)
 
     # Hình 2: format / bị cắt / reflection
-    panels = [("format_accuracy", "Tỷ lệ đúng định dạng <think>/<answer>", "{:.2f}", (0, 1.1)),
+    panels = [("format_accuracy", "Tỷ lệ đúng định dạng theo prompt", "{:.2f}", (0, 1.1)),
               ("truncation_rate", "Tỷ lệ mẫu bị cắt (hết token chưa dừng)", "{:.2f}", (0, 1.1)),
               ("avg_reflection_words", "Số từ 'reflection' trung bình / mẫu", "{:.1f}", None)]
     fig, axes = plt.subplots(1, 3, figsize=(16, 4.6))

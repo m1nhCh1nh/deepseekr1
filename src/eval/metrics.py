@@ -183,11 +183,18 @@ def is_correct(prediction: str, gold: str, dataset_name: str,
 # --------------------------------------------------------------------------
 # Metric phụ
 # --------------------------------------------------------------------------
-def has_valid_format(text: str) -> bool:
-    """Có đủ <think>...</think><answer>...</answer> theo đúng thứ tự."""
+def has_valid_format(text: str, format_type: str = "tags") -> bool:
+    """Kiểm tra output theo format được prompt yêu cầu."""
     text = clean_text(text)
     if not text:
         return False
+    if format_type == "boxed":
+        final_text = text.rsplit("</think>", 1)[-1] if "</think>" in text else text
+        boxed = _last_boxed(final_text)
+        return boxed is not None and bool(boxed.strip())
+    if format_type != "tags":
+        raise ValueError(f"Unknown format type: {format_type}")
+
     think_open = text.find("<think>")
     think_close = text.find("</think>")
     answer_open = text.find("<answer>")
@@ -237,6 +244,7 @@ def score_question(
     dataset_name: str,
     max_new_tokens: Optional[int] = None,     # giữ lại cho tương thích, không dùng
     finished: Optional[List[bool]] = None,
+    format_type: str = "tags",
 ) -> Dict[str, Any]:
     preds = [clean_text(p) for p in predictions]
     n = len(preds)
@@ -245,7 +253,7 @@ def score_question(
     result = {
         "n_samples": n,
         "pass@1": (sum(correctness) / n) if n else 0.0,   # trung bình đúng của n mẫu
-        "format_accuracy": (sum(has_valid_format(p) for p in preds) / n) if n else 0.0,
+        "format_accuracy": (sum(has_valid_format(p, format_type) for p in preds) / n) if n else 0.0,
         "avg_generation_chars": (sum(len(p) for p in preds) / n) if n else 0.0,
         "avg_reflection_words": (sum(reflection_count(p) for p in preds) / n) if n else 0.0,
         "no_answer_rate": (sum(1 for p, f in zip(preds, fin) if not extract_answer(p, f).strip()) / n) if n else 0.0,

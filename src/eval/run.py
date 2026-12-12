@@ -144,7 +144,11 @@ def evaluate_dataset(model, tokenizer, model_name, rows, dataset_name,
 
         for row, gen in zip(batch, gens):
             predictions, finished, n_tokens = gen["texts"], gen["finished"], gen["n_tokens"]
-            metrics = score_question(predictions, row["answer"], dataset_name, finished=finished)
+            format_type = "boxed" if pid == "r1_boxed" else "tags"
+            metrics = score_question(
+                predictions, row["answer"], dataset_name, finished=finished,
+                format_type=format_type,
+            )
 
             # Chế độ extended: chấm lại các mẫu 2048 token sau khi cắt ở 256/512/1024/2048.
             length_analysis = {}
@@ -155,7 +159,9 @@ def evaluate_dataset(model, tokenizer, model_name, rows, dataset_name,
                                          skip_special_tokens=False)
                         for p in predictions
                     ]
-                    length_analysis[str(limit)] = score_question(truncated, row["answer"], dataset_name)
+                    length_analysis[str(limit)] = score_question(
+                        truncated, row["answer"], dataset_name, format_type=format_type,
+                    )
 
             append_jsonl(raw_path, {          # ghi ngay => bị ngắt thì chạy lại sẽ tiếp tục
                 "model": model_name,
