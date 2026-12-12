@@ -37,20 +37,42 @@ class JsonlLogCallback(TrainerCallback):
 
 
 class StepTimerCallback(TrainerCallback):
-    """Đo giây/bước và VRAM đỉnh; ghi timing_summary.json (dùng cho lần chạy thử)."""
+    """Đo giây/bước, in ngay sau mỗi bước và ghi timing_steps.jsonl."""
 
     def __init__(self, out_dir, total_steps_planned=300):
         self.out_dir = out_dir
         self.total = total_steps_planned
         self.times = []
         self._t = None
+        self.steps_path = os.path.join(out_dir, "timing_steps.jsonl")
+        os.makedirs(out_dir, exist_ok=True)
 
     def on_step_begin(self, args, state, control, **kw):
-        self._t = time.time()
+        self._t = time.perf_counter()
 
     def on_step_end(self, args, state, control, **kw):
-        if self._t is not None:
-            self.times.append(time.time() - self._t)
+        if self._t is None:
+            return
+        elapsed = time.perf_counter() - self._t
+        self._t = None
+        self.times.append(elapsed)
+
+        record = {
+            "step": state.global_step,
+            "seconds": round(elapsed, 3),
+        }
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                record["peak_vram_gb"] = round(torch.cuda.max_memory_allocated(0) / 1024**3, 2)
+        except Exception as exc:  # noqa: BLE001
+            record["vram_error"] = str(exc)
+
+        with open(self.steps_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, default=str) + "\n")
+            f.flush()
+        print("[timing]", json.dumps(record, default=str), flush=True)
 
     def on_train_end(self, args, state, control, **kw):
         if not self.times:
@@ -60,8 +82,10 @@ class StepTimerCallback(TrainerCallback):
         peak = None
         try:
             import torch
-            peak = torch.cuda.max_memory_allocated(0) / 1024**3
-        except Exception:
+
+            if torch.cuda.is_available():
+                peak = torch.cuda.max_memory_allocated(0) / 1024**3
+        except Exception:  # noqa: BLE001
             pass
         summary = {
             "steps_measured": len(self.times),
@@ -72,9 +96,9 @@ class StepTimerCallback(TrainerCallback):
             "planned_steps": self.total,
         }
         os.makedirs(self.out_dir, exist_ok=True)
-        with open(os.path.join(self.out_dir, "timing_summary.json"), "w") as f:
+        with open(os.path.join(self.out_dir, "timing_summary.json"), "w", encoding="utf-8") as f:
             json.dump(summary, f, indent=2)
-        print("[timing]", json.dumps(summary))
+        print("[timing summary]", json.dumps(summary), flush=True)
 
 
 class HubCheckpointCallback(TrainerCallback):
