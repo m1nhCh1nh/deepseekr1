@@ -125,6 +125,19 @@ python -m src.eval.analyze --limit 500 --results results/e1
 python -m src.analysis.analyze --limit 500
 ```
 
+### Thí nghiệm mở rộng E1 ở 2.048 token
+
+Notebook riêng [`notebooks/e1_eval_2048_kaggle.ipynb`](notebooks/e1_eval_2048_kaggle.ipynb)
+tăng giới hạn sinh từ 1.024 lên 2.048 token, giữ nguyên prompt v3, 500 câu mỗi bộ và 4 mẫu
+mỗi câu. Mặc định chỉ chạy lại R1-Distill để xem giới hạn 1.024 đã ảnh hưởng kết quả R1 ra sao;
+kết quả được lưu trong `results_2048/e1/`, không ghi đè E1 chính. Đây là đánh giá, không phải
+huấn luyện. Trên Kaggle dùng cùng input `SV1_E1_Kaggle_Package_v3_with_results.zip`, bật
+Internet/GPU T4, rồi chạy notebook từ trên xuống và tải `SV1_E1_Results_2048.zip`.
+
+Nếu cần so sánh Qwen nền và R1 **cùng** giới hạn 2.048, bỏ comment job `base` trong cell cấu
+hình để notebook cũng sinh lại Qwen ở 2.048; không so trực tiếp R1-2.048 với Qwen-1.024 như
+thể chúng cùng cấu hình. Chưa có kết quả 2.048 trong repo cho đến khi lượt Kaggle này hoàn tất.
+
 ## E2: GRPO (SV2)
 
 Cấu hình chốt: 8 câu × G=4, 300 bước, tối đa 768 token, nhiệt độ 1.0, LoRA r=16, learning rate 1e-5. Ablation bỏ phần thưởng format, 300 bước.
