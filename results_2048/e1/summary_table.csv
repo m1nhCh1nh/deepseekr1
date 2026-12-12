@@ -1,0 +1,5 @@
+model,dataset,n_questions,pass@1,pass@1_ci_low,pass@1_ci_high,cons@1,cons@4,pass@1_finished_only,format_accuracy,truncation_rate,no_answer_rate,avg_generation_tokens,avg_generation_chars,avg_reflection_words
+Qwen/Qwen2.5-Math-1.5B,gsm8k,500,0.7175,0.69,0.7440125,0.748,0.856,0.7236510337871911,0.097,0.0085,0.0045,259.008,872.9545,0.1645
+Qwen/Qwen2.5-Math-1.5B,math500,500,0.5565,0.524,0.589,0.548,0.652,0.5754276827371695,0.034,0.0355,0.0015,549.006,1503.2285,0.709
+deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B,gsm8k,500,0.665,0.635,0.696,0.664,0.822,0.9397590361445783,0.707,0.2945,0.2585,1416.619,4594.644,14.5855
+deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B,math500,500,0.352,0.3184875,0.3850124999999999,0.352,0.512,0.9900990099009901,0.3545,0.6465,0.5605,1853.0595,5333.4835,16.253
