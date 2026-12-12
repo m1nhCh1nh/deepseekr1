@@ -1,0 +1,5 @@
+model,dataset,prompt_id,valid_samples,total_samples,format_accuracy
+Qwen/Qwen2.5-Math-1.5B,gsm8k,table1,204,2000,0.102
+Qwen/Qwen2.5-Math-1.5B,math500,table1,68,2000,0.034
+deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B,gsm8k,r1_boxed,579,2000,0.2895
+deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B,math500,r1_boxed,70,2000,0.035
