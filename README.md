@@ -96,30 +96,34 @@ top-p 0.95, tối đa **1.024 token** và seed 42. Notebook chạy Kaggle bản 
 [`notebooks/e1_eval_kaggle.ipynb`](notebooks/e1_eval_kaggle.ipynb) được giữ nguyên các output
 cũ để tham khảo, không dùng làm notebook chạy lại theo bộ chấm v3.
 
-```bash
-# Chỉ chạy lại R1; kết quả cũ có prompt_id=r1_chat sẽ tự được xem là stale
-python -m src.eval.run --mode main --model r1 --limit 500 --n-samples 4 --max-new-tokens 1024 --out results/e1
-# Chấm lại các câu trả lời đã lưu; không sinh lại mô hình nền
-python -m src.eval.analyze --limit 500 --results results/e1
-python -m src.analysis.analyze --limit 500
-```
-
-Kết quả gốc và 5 biểu đồ nằm trong [`results/e1/`](results/e1/); bảng chi tiết tại
-[`results/e1/summary_table.csv`](results/e1/summary_table.csv). Gói Kaggle cần dùng là
-`SV1_E1_Kaggle_Package_v3_with_results.zip`: gói này kèm bốn file raw 500 câu hiện có để tái
-sử dụng mô hình nền; các dòng R1 dùng prompt cũ `r1_chat` sẽ được chạy lại với prompt
-`r1_boxed`. Trên Kaggle bật Internet và GPU T4, rồi chạy notebook v3 từ trên xuống; ước tính
-khoảng 1,7 giờ cho R1 trên một T4. Tải file results zip sau khi notebook hoàn tất và cập nhật
-bảng bên dưới từ `summary_table.csv`.
-
-Bảng dưới được chấm lại từ các câu trả lời đã lưu bằng `src/eval/metrics.py` của nhánh `main`.
-Hàng R1 còn trống: các câu trả lời R1 hiện có dùng prompt cũ `r1_chat` nên bị loại khỏi bảng, chờ
-chạy lại bằng notebook v3.
+Lần chạy Kaggle v3 đã hoàn tất. Prompt R1 yêu cầu đáp án trong `\boxed{}` (thay cho `<answer>`),
+và bộ chấm xử lý các câu trả lời đã kết thúc dù thiếu thẻ đóng `</think>`. Raw JSONL, bảng CSV
+và 5 biểu đồ của lần chạy nằm trong [`results/e1/`](results/e1/); các số chi tiết dưới đây lấy
+từ [`summary_table.csv`](results/e1/summary_table.csv) trong backup Kaggle bạn cung cấp.
 
 | Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB (token) | Tỷ lệ đúng format |
 |---|---:|---:|---:|---:|---:|---:|
 | Qwen2.5-Math-1.5B (nền) | 0.727 | 0.826 | 0.547 | 0.620 | 368 | 0.068 |
-| DeepSeek-R1-Distill-Qwen-1.5B | chờ chạy lại | | | | | |
+| DeepSeek-R1-Distill-Qwen-1.5B | 0.284 | 0.502 | 0.038 | 0.070 | 993 | 0.000 |
+
+| Mô hình | Bộ | pass@1 (95% CI) | cons@1 | cons@4 | pass@1 mẫu tự kết thúc | Bị cắt ở 1.024 token | Token TB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Qwen nền | GSM8K | 0.727 (0.698–0.756) | 0.716 | 0.826 | 0.734 | 1.3% | 242.990 |
+| Qwen nền | MATH-500 | 0.547 (0.516–0.581) | 0.536 | 0.620 | 0.615 | 12.4% | 492.972 |
+| R1-Distill | GSM8K | 0.284 (0.258–0.312) | 0.304 | 0.502 | 0.970 | 71.7% | 965.518 |
+| R1-Distill | MATH-500 | 0.038 (0.028–0.050) | 0.038 | 0.070 | 1.000 | 96.6% | 1020.056 |
+
+R1 bị cắt nhiều ở giới hạn 1.024 token, đặc biệt trên MATH-500. `pass@1_finished_only` chỉ
+tính các mẫu tự kết thúc nên không thay thế `pass@1` trên toàn bộ mẫu. R1 có `format_accuracy`
+bằng 0 là phù hợp với prompt v3: prompt yêu cầu đáp án trong `\boxed{}`, không yêu cầu thẻ
+`<answer>`.
+
+Để tạo lại bảng và biểu đồ tổng hợp E1:
+
+```bash
+python -m src.eval.analyze --limit 500 --results results/e1
+python -m src.analysis.analyze --limit 500
+```
 
 ## E2: GRPO (SV2)
 
@@ -252,14 +256,12 @@ Notebook Kaggle huấn luyện cả hai (mỗi GPU một hướng) rồi đánh 
 
 _Bảng so sánh năm mô hình (mô hình nền, R1-Distill-Qwen-1.5B, GRPO, GRPO không format, SFT) trên GSM8K và MATH-500, kèm giờ GPU và số mẫu huấn luyện. Sinh bằng `src/analysis/`._
 
-_Cấu hình chung: 500 câu mỗi bộ, 4 mẫu mỗi câu, T=0.6, top-p 0.95, tối đa 1.024 token. Mọi hàng được chấm bằng `src/eval/metrics.py` của nhánh `main`. "Độ dài TB" và "Đúng định dạng" là trung bình của hai bộ. Bảng đầy đủ (khoảng tin cậy, tỷ lệ bị cắt, từ phản tư): [`results/summary_table.csv`](results/summary_table.csv); 5 biểu đồ gộp: [`results/figures/`](results/figures/)._
-
-_Hàng R1 còn trống vì các câu trả lời R1 hiện có dùng prompt cũ `r1_chat`; SV1 cần chạy lại bằng notebook v3._
+_Cấu hình chung: 500 câu mỗi bộ, 4 mẫu mỗi câu, T=0.6, top-p 0.95, tối đa 1.024 token. Các hàng E1, gồm R1 v3, được chấm bằng `src/eval/metrics.py` của nhánh `main`; các chỉ số E1 của R1 được lấy từ kết quả Kaggle v3. "Độ dài TB" và "Đúng định dạng" là trung bình của hai bộ. Bảng đầy đủ (khoảng tin cậy, tỷ lệ bị cắt, từ phản tư): [`results/summary_table.csv`](results/summary_table.csv). Biểu đồ E1 mới nhất: [`results/e1/`](results/e1/); biểu đồ gộp nhiều mô hình trong [`results/figures/`](results/figures/) chưa được tạo lại sau khi bổ sung R1 v3._
 
 | Mô hình | GSM8K pass@1 | GSM8K cons@4 | MATH-500 pass@1 | MATH-500 cons@4 | Độ dài TB | Đúng định dạng | Giờ GPU |
 |---|---|---|---|---|---|---|---|
 | Qwen2.5-Math-1.5B (nền) | 0.727 | 0.826 | 0.547 | 0.620 | 368 | 0.068 | — |
-| DeepSeek-R1-Distill-Qwen-1.5B | chờ chạy lại | | | | | | — |
+| DeepSeek-R1-Distill-Qwen-1.5B | 0.284 | 0.502 | 0.038 | 0.070 | 993 | 0.000 | — |
 | GRPO (E2) | 0.775 | 0.824 | 0.493 | 0.552 | 186 | 0.946 | 7.41 |
 | GRPO không format (E2) | 0.738 | 0.812 | 0.471 | 0.564 | 237 | 0.882 | 7.85 |
 | SFT (E3) | 0.767 | 0.862 | 0.489 | 0.652 | 697 | 0.715 | 1.12 |
