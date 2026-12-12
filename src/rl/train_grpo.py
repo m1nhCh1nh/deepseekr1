@@ -176,13 +176,26 @@ def main():
         tok.pad_token = tok.eos_token
 
     ds = load_train_set(cfg, tok)
-    funcs, weights = make_reward_funcs(cfg["reward"]["use_format_reward"])
+    funcs, weights = make_reward_funcs(
+        cfg["reward"]["use_format_reward"],
+        format_weight=cfg["reward"].get("format_weight"),
+    )
     print(f"[reward] hàm={[f.__name__ for f in funcs]} trọng số={weights}")
 
     model = load_model(cfg["model"]["name"], cfg["model"]["dtype"])
-    lc = cfg["lora"]
-    peft_config = LoraConfig(r=lc["r"], lora_alpha=lc["alpha"], lora_dropout=lc["dropout"],
-                             target_modules="all-linear", task_type="CAUSAL_LM")
+    init_adapter = cfg["model"].get("init_adapter")
+    if init_adapter:
+        from peft import PeftModel
+
+        rev = cfg["model"].get("init_adapter_revision")
+        model = PeftModel.from_pretrained(model, init_adapter, revision=rev, is_trainable=True)
+        model.enable_input_require_grads()
+        peft_config = None
+        print(f"[model] nạp tiếp LoRA khởi tạo từ {init_adapter} (revision={rev})")
+    else:
+        lc = cfg["lora"]
+        peft_config = LoraConfig(r=lc["r"], lora_alpha=lc["alpha"], lora_dropout=lc["dropout"],
+                                 target_modules="all-linear", task_type="CAUSAL_LM")
 
     callbacks = [JsonlLogCallback(cfg["output_dir"]),
                  StepTimerCallback(cfg["output_dir"], cfg["grpo"]["max_steps"])]

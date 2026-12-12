@@ -11,7 +11,7 @@ Ablation "bỏ format" chỉ đổi trọng số format_reward từ 1 xuống 0,
 đúng định dạng để so sánh.
 """
 import re
-from typing import List
+from typing import List, Optional
 
 from .answer_utils import answers_match, extract_answer
 
@@ -80,8 +80,12 @@ def reflection_count(prompts, completions, **kwargs) -> List[float]:
     return [float(len(_REFLECTION_RE.findall(_text(c)))) for c in completions]
 
 
-def make_reward_funcs(use_format_reward: bool = True):
+def make_reward_funcs(use_format_reward: bool = True, format_weight: Optional[float] = None):
     """Trả về (danh sách hàm, danh sách trọng số) để truyền vào GRPOTrainer/GRPOConfig."""
     funcs = [accuracy_reward, format_reward, reflection_count]
-    weights = [1.0, 1.0 if use_format_reward else 0.0, 0.0]
+    if format_weight is not None:
+        fw = float(format_weight)
+    else:
+        fw = 1.0 if use_format_reward else 0.0
+    weights = [1.0, fw, 0.0]
     return funcs, weights

@@ -1,0 +1,46 @@
+# E2 - Hướng 1 (GRPO thuần v3): giảm trọng số thưởng format (0.1), nới độ dài 1024, KL nhẹ hơn
+run_name: e2_grpo_v3
+seed: 42
+
+model:
+  name: Qwen/Qwen2.5-Math-1.5B
+  dtype: float16                    # T4 không hỗ trợ bf16
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+data:
+  source: hub
+  hub_repo: m1nhch1nh/math-unfiltered-2400
+  split: train
+  problem_col: null
+  answer_col: null
+  n_samples: 2400
+  max_prompt_tokens: 400
+
+reward:
+  use_format_reward: true
+  format_weight: 0.1                # giảm từ 1.0 -> 0.1 để tránh reward hacking (đóng thẻ sớm)
+  format_strict_end: false
+
+grpo:
+  max_steps: 250                    # ~8-9h trên 1x T4 (~115-130s/bước ở 1024 token)
+  prompts_per_step: 8
+  num_generations: 4                # G=4 -> 32 phản hồi/bước
+  per_device_bs: 2                  # 2 x grad_accum 16 = 32 (an toàn VRAM ở 1024 token)
+  max_prompt_length: 512
+  max_completion_length: 1024       # khớp giới hạn đánh giá chính
+  temperature: 1.0
+  learning_rate: 1.0e-5
+  beta: 0.01                        # KL nhẹ hơn 0.04 để mô hình dám mở rộng suy luận
+  lr_scheduler: constant_with_warmup
+  warmup_steps: 10
+  max_grad_norm: 1.0
+  save_steps: 50
+  logging_steps: 1
+
+hub:
+  repo: YOUR_HF_USER/qwen2.5-math-1.5b-grpo-v3
+  private: false
