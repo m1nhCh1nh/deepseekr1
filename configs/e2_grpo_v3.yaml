@@ -42,5 +42,5 @@ grpo:
   logging_steps: 1
 
 hub:
-  repo: YOUR_HF_USER/qwen2.5-math-1.5b-grpo-v3
+  repo: LeSinh666/qwen2.5-math-1.5b-grpo-v3
   private: false
