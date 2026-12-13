@@ -401,7 +401,27 @@ Notebook [`notebooks/demo.ipynb`](notebooks/demo.ipynb) hiển thị và so sán
 - Tin nhắn commit dạng `feat(eval): ...`, `fix(rl): ...`, `exp(e3): ...`.
 - Không đẩy checkpoint, dữ liệu lớn hay token lên GitHub; dùng Hugging Face Hub và ghi link ở đây.
 
-## Trích dẫn
+## Tài liệu tham khảo và bài báo liên quan
+
+**Bài báo gốc được tái lập:**
+- DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. [arXiv:2501.12948](https://arxiv.org/abs/2501.12948).
+
+**Thuật toán, mô hình nền và phương pháp suy luận:**
+- Shao, Z., Wang, P., Zhu, Q., et al. (2024). *DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models* (giới thiệu thuật toán GRPO). [arXiv:2402.03300](https://arxiv.org/abs/2402.03300).
+- Yang, A., Zhang, B., Hui, B., et al. (2024). *Qwen2.5-Math Technical Report: Toward Mathematical Expert Model via Self-Improvement* (mô hình nền `Qwen2.5-Math-1.5B`). [arXiv:2409.12122](https://arxiv.org/abs/2409.12122).
+- Hu, E. J., Shen, Y., Wallis, P., et al. (2021). *LoRA: Low-Rank Adaptation of Large Language Models*. [arXiv:2106.09685](https://arxiv.org/abs/2106.09685).
+- Wang, X., Wei, J., Schuurmans, D., et al. (2022). *Self-Consistency Improves Chain of Thought Reasoning in Language Models* (cơ sở cho chỉ số `cons@k`). [arXiv:2203.11171](https://arxiv.org/abs/2203.11171).
+
+**Bộ dữ liệu đánh giá và nguồn chưng cất:**
+- Cobbe, K., Kosaraju, V., Bavarian, M., et al. (2021). *Training Verifiers to Solve Math Word Problems* (bộ GSM8K). [arXiv:2110.14168](https://arxiv.org/abs/2110.14168).
+- Hendrycks, D., Burns, C., Kadavath, S., et al. (2021). *Measuring Mathematical Problem Solving With the MATH Dataset* (bộ MATH). [arXiv:2103.03874](https://arxiv.org/abs/2103.03874).
+- Lightman, H., Kosaraju, V., Burda, Y., et al. (2023). *Let's Verify Step by Step* (nguồn tập kiểm thử MATH-500). [arXiv:2305.20050](https://arxiv.org/abs/2305.20050).
+- Raschka, S. (2025). *`rasbt/math_distill` — DeepSeek-R1 MATH Training Trajectories* (Apache-2.0). [Hugging Face](https://huggingface.co/datasets/rasbt/math_distill).
+
+**Các công trình tái lập và mở rộng liên quan:**
+- Muennighoff, N., Yang, Z., Shi, W., et al. (2025). *s1: Simple test-time scaling* (SFT trên tập nhỏ kết hợp ngân sách suy luận). [arXiv:2501.19393](https://arxiv.org/abs/2501.19393).
+- Hugging Face (2025). *Open-R1: A fully open reproduction of DeepSeek-R1*. [GitHub](https://github.com/huggingface/open-r1).
+- Pan, J., Zhang, J., Wang, X., et al. (2025). *TinyZero: Clean, minimal, accessible reproduction of DeepSeek R1-Zero*. [GitHub](https://github.com/Jiayi-Pan/TinyZero).
 
 ```bibtex
 @article{deepseekai2025r1,
