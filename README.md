@@ -12,8 +12,8 @@
 | Họ và tên | MSV | GitHub ID (theo dõi đóng góp) | Email |
 |---|---:|---|---|
 | Nguyễn Nhật Hoàng | 102220105 | [Hoang17072004](https://github.com/Hoang17072004) | [nguyennhathoang17072004@gmail.com](mailto:nguyennhathoang17072004@gmail.com) |
-| Lê Nguyễn Phúc Sinh | 102220123 | [LSinh1810](https://github.com/LSinh1810) | — |
-| Phan Minh Chính | 102220137 | [m1nhCh1nh](https://github.com/m1nhCh1nh) | — |
+| Lê Nguyễn Phúc Sinh | 102220123 | [LSinh1810](https://github.com/LSinh1810) | [leesin17531@gmail.com](mailto:leesin17531@gmail.com) |
+| Phan Minh Chính | 102220137 | [m1nhCh1nh](https://github.com/m1nhCh1nh) | [phanminhchinh982018@gmail.com](mailto:phanminhchinh982018@gmail.com) |
 
 Đồ án kiểm tra lại ba luận điểm của bài báo trên mô hình `Qwen/Qwen2.5-Math-1.5B`, với phần cứng là Kaggle GPU T4.
 
