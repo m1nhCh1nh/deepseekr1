@@ -1,8 +1,21 @@
 # Tái lập thực nghiệm DeepSeek-R1 ở quy mô 1.5B
 
-Đồ án của nhóm 3 sinh viên, kiểm tra lại ba luận điểm của bài báo
-[DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) (arXiv 2501.12948v2)
-trên mô hình `Qwen/Qwen2.5-Math-1.5B`, với phần cứng là Kaggle GPU T4.
+| Thông tin | Chi tiết |
+|---|---|
+| **Tên học phần** | Các hệ thống thông minh |
+| **Lớp học phần** | 22Nh10 |
+| **Tên đề tài** | Tái lập thực nghiệm DeepSeek-R1 ở quy mô 1.5B |
+| **Bài báo nền tảng** | [DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) (arXiv 2501.12948v2) |
+
+## Thành viên nhóm
+
+| Họ và tên | MSV | GitHub ID (theo dõi đóng góp) | Email |
+|---|---:|---|---|
+| Nguyễn Nhật Hoàng | 102220105 | [Hoang17072004](https://github.com/Hoang17072004) | [nguyennhathoang17072004@gmail.com](mailto:nguyennhathoang17072004@gmail.com) |
+| Lê Nguyễn Phúc Sinh | 102220123 | [LSinh1810](https://github.com/LSinh1810) | — |
+| Phan Minh Chính | 102220137 | [m1nhCh1nh](https://github.com/m1nhCh1nh) | — |
+
+Đồ án kiểm tra lại ba luận điểm của bài báo trên mô hình `Qwen/Qwen2.5-Math-1.5B`, với phần cứng là Kaggle GPU T4.
 
 Nhóm không tái lập nguyên pipeline của bài báo mà trả lời ba câu hỏi:
 
