@@ -9,7 +9,7 @@
 
 ## Thành viên nhóm
 
-| Họ và tên | MSV | GitHub ID (theo dõi đóng góp) | Email |
+| Họ và tên | MSV | GitHub ID | Email |
 |---|---:|---|---|
 | Nguyễn Nhật Hoàng | 102220105 | [Hoang17072004](https://github.com/Hoang17072004) | [nguyennhathoang17072004@gmail.com](mailto:nguyennhathoang17072004@gmail.com) |
 | Lê Nguyễn Phúc Sinh | 102220123 | [LSinh1810](https://github.com/LSinh1810) | [leesin17531@gmail.com](mailto:leesin17531@gmail.com) |
